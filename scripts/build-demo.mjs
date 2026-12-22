@@ -17,6 +17,7 @@ const VENDOR = {
 const TITLE = 'punk-office: escritório virtual 3D para agentes Claude Code (demo)'
 const SUMMARY = 'Demo do punk-office: veja sessões do Claude Code de várias máquinas como personagens em um escritório 3D punk. Open source e self-hosted.'
 const HOME = `https://${DOMAIN}/`
+const ALT = 'Escritório 3D visto de cima à noite, com agentes de várias máquinas nas salas'
 const DATA = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -44,10 +45,26 @@ const SEO = [
   `<meta property="og:description" content="${SUMMARY}">`,
   `<meta property="og:url" content="${HOME}">`,
   `<meta property="og:image" content="${HOME}og.jpg">`,
+  `<meta property="og:image:url" content="${HOME}og.jpg">`,
+  `<meta property="og:image:secure_url" content="${HOME}og.jpg">`,
+  `<meta property="og:image:alt" content="${ALT}">`,
   '<meta property="og:image:type" content="image/jpeg">',
   '<meta property="og:image:width" content="1200">',
   '<meta property="og:image:height" content="630">',
   '<meta name="twitter:card" content="summary_large_image">',
+  `<meta name="twitter:title" content="${TITLE}">`,
+  `<meta name="twitter:description" content="${SUMMARY}">`,
+  `<meta name="twitter:url" content="${HOME}">`,
+  `<meta name="twitter:image" content="${HOME}og.jpg">`,
+  `<meta name="twitter:image:alt" content="${ALT}">`,
+  `<meta itemprop="name" content="${TITLE}">`,
+  `<meta itemprop="description" content="${SUMMARY}">`,
+  `<meta itemprop="image" content="${HOME}og.jpg">`,
+  `<link rel="image_src" href="${HOME}og.jpg">`,
+  '<meta name="author" content="Samuel Ramos">',
+  '<meta name="application-name" content="punk-office">',
+  '<meta name="apple-mobile-web-app-title" content="punk-office">',
+  '<meta name="theme-color" content="#141210">',
   `<script type="application/ld+json">${JSON.stringify(DATA)}</script>`,
 ]
 

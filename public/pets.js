@@ -1,19 +1,17 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GATE_Z } from './nav.js'
-import { glow, solid, geo, put, css, canvasTexture, FONT } from './kit.js'
+import { glow, solid, geo, put } from './kit.js'
 import { still } from './life.js'
 import { createBrain, SPECIES, YARD_SHELTER } from './petbrain.js'
 import { floorHeight } from './petnav.js'
 import { createBody, petMaterials } from './petbody.js'
 
 const STORE = 'office-pets'
-const BUBBLES = 8
 const PUFFS = 22
 const STARS = 7
-const HEIGHT = { bird: 0.85, cat: 1.25, dog: 1.75, goat: 1.6, cow: 2 }
+export const HEIGHT = { bird: 0.85, cat: 1.25, dog: 1.75, goat: 1.6, cow: 2 }
 const SHADOW = { bird: 0.3, cat: 0.55, dog: 0.85, goat: 0.75, cow: 1.35 }
-const TINT = { '♥': 0xff5a9a, '!': 0xffd000, 'Zz': 0x86a5f7, '♪': 0x39ff14, 'FSSSS!': 0xff6f6f, 'MUUU': 0xffffff }
 
 const zero = () => ({ pitch: 0, drop: 0, roll: 0, head: 0, turn: 0, front: 0, hind: 0, frontDrop: 0, hindDrop: 0, frontLength: 1, tail: 0, puff: 1 })
 
@@ -65,7 +63,7 @@ function pose(pet, want) {
   }
 }
 
-export function createPets({ scene, yard, people, info }) {
+export function createPets({ scene, yard, people, info, emotes }) {
   const materials = petMaterials()
   const events = []
   const brain = createBrain({
@@ -115,42 +113,6 @@ export function createPets({ scene, yard, people, info }) {
     return { puffs, stars, t: 0, duration: 0, x: 0, y: 0, z: 0 }
   })
 
-  const words = new Map()
-  function word(text) {
-    if (words.has(text)) return words.get(text)
-    const texture = canvasTexture(192, 96, ctx => {
-      ctx.font = `${text.length > 3 ? 46 : 62}px ${FONT}`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.lineWidth = 12
-      ctx.lineJoin = 'round'
-      ctx.strokeStyle = '#0b0a10'
-      ctx.strokeText(text, 96, 50)
-      ctx.fillStyle = css(TINT[text] ?? 0xf4f0fb)
-      ctx.fillText(text, 96, 50)
-    })
-    const material = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, fog: false })
-    words.set(text, material)
-    return material
-  }
-  const bubbles = Array.from({ length: BUBBLES }, () => {
-    const sprite = new THREE.Sprite()
-    sprite.scale.set(1.7, 0.85, 1)
-    sprite.renderOrder = 11
-    sprite.visible = false
-    return { sprite, who: null, t: 9, lift: 0 }
-  })
-  let cursor = 0
-
-  function emote(who, text) {
-    const bubble = bubbles.find(item => item.who === who) ?? bubbles[cursor++ % BUBBLES]
-    bubble.who = who
-    bubble.t = 0
-    bubble.lift = who.kind ? HEIGHT[who.species] : 3.7
-    bubble.sprite.material = word(text)
-    bubble.sprite.visible = true
-  }
-
   let enabled = localStorage.getItem(STORE) !== 'off'
   const matrix = new THREE.Matrix4()
   const turn = new THREE.Quaternion()
@@ -170,10 +132,8 @@ export function createPets({ scene, yard, people, info }) {
     for (const { mesh } of bodies) mesh.visible = enabled
     for (const mesh of [...shadows, mugs, shelter]) mesh.visible = enabled
     for (const dust of dusts) dust.puffs.visible = dust.stars.visible = false
-    for (const bubble of bubbles) {
-      bubble.sprite.visible = false
-      bubble.t = 9
-    }
+    emotes.clear(who => who.kind)
+    brain.away = !enabled
     if (!enabled) {
       brain.gestures.clear()
       info.hide()
@@ -190,7 +150,7 @@ export function createPets({ scene, yard, people, info }) {
         if (body && detail !== 'purr') body.mouth = 0.45
         dispatchEvent(new CustomEvent('office:pet', { detail: { sound: detail, x: who.x, z: who.z } }))
       }
-      if (type === 'emote') emote(who, detail)
+      if (type === 'emote') emotes.say(who, detail)
       if (type === 'dust' && !still.matches) {
         const dust = dusts.find(item => item.t >= item.duration) ?? dusts[0]
         Object.assign(dust, { t: 0, duration: detail, x: who.x, y: who.y, z: who.z })
@@ -345,24 +305,6 @@ export function createPets({ scene, yard, people, info }) {
     puffs.instanceMatrix.needsUpdate = stars.instanceMatrix.needsUpdate = true
   }
 
-  function animateBubbles(delta) {
-    for (const bubble of bubbles) {
-      if (bubble.t > 1.7) continue
-      bubble.t += delta
-      const { sprite, who, t, lift } = bubble
-      if (t > 1.7) {
-        sprite.visible = false
-        continue
-      }
-      const x = who.kind ? who.x : who.group.position.x
-      const y = who.kind ? who.y : 0
-      const z = who.kind ? who.z : who.group.position.z
-      const parent = z > GATE_Z ? yard : scene
-      if (sprite.parent !== parent) parent.add(sprite)
-      sprite.position.set(x, y + lift + (still.matches ? 0 : Math.min(1, t) * 0.35), z)
-    }
-  }
-
   function describe(pet) {
     if (!enabled) return null
     return {
@@ -394,7 +336,6 @@ export function createPets({ scene, yard, people, info }) {
       for (const [person, data] of brain.gestures) gesture(person, data, time)
       placeMugs()
       for (const dust of dusts) animateDust(dust, delta)
-      animateBubbles(delta)
     },
     hit(x, y, camera) {
       if (!enabled) return null

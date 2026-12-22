@@ -11,6 +11,7 @@ services:
       PORT: ${PORT:-4545}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env}
       DATA_DIR: /data
+      RESIDENTS_FILE: /config/residents.json
       EMBEDDED: "0"
       OFFICE_KEY: ${OFFICE_KEY:-}
       OFFICE_AUTH: ${OFFICE_AUTH:-}
@@ -19,6 +20,7 @@ services:
       - "${BIND_IP:-${TAILSCALE_IP:?set BIND_IP in .env}}:${PORT:-4545}:${PORT:-4545}"
     volumes:
       - data:/data
+      - ./config:/config:ro
     read_only: true
     tmpfs:
       - /tmp

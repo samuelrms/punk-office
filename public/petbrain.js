@@ -62,6 +62,7 @@ export function createBrain({ people, emit, still }) {
   let scan = 0
   let budget = 0
   let raining = false
+  let away = false
 
   const spawns = [[0, 7.25], [1.2, 7.25], [-7.25, -3], [7.25, 3], [-14.5, -10], [14.5, 4], [-3, 25], [4, 24], [7.25, 14], [-7.25, 12]]
   const pets = ROSTER.map((entry, i) => {
@@ -790,7 +791,7 @@ export function createBrain({ people, emit, still }) {
     pet.x = px(p) + Math.sin(facing) * forward + Math.cos(facing) * side
     pet.z = pz(p) + Math.cos(facing) * forward - Math.sin(facing) * side
     const sat = p.sit
-    pet.y = spot === 'lap' ? 0.92 * p.scale : (spot === 'head' ? 2.78 - sat * 0.3 : 2.05 - sat * 0.3) * p.scale
+    pet.y = (p.group.position.y || 0) + (spot === 'lap' ? 0.92 : spot === 'head' ? 2.78 - sat * 0.3 : 2.05 - sat * 0.3) * p.scale
     pet.yaw = facing
   }
 
@@ -894,9 +895,50 @@ export function createBrain({ people, emit, still }) {
     }
   }
 
+  const loose = pet => (pet.mode === 'rest' || pet.mode === 'walk') && !pet.act
+
   return {
     pets,
     mugs,
+    set away(value) {
+      away = value
+    },
+    scuffle: () => !away && acts.find(act => act.kind === 'scuffle' && act.phase === 0),
+    stop(act) {
+      if (!acts.includes(act)) return
+      for (const pet of [act.a, act.b]) {
+        pet.lift = 0
+        pet.mood = 'sem graça'
+        pet.last = 'levou bronca no meio da briga'
+      }
+      finish(act, () => retreat(act.b, act.a, false))
+    },
+    cuddle(p) {
+      if (away) return null
+      const pet = pets.find(item => loose(item) && item.species !== 'bird' && !taken(p, item) && item.cool <= 0 && Math.hypot(item.x - px(p), item.z - pz(p)) < 2)
+      if (!pet) return null
+      pet.cool = 20
+      pet.yaw = Math.atan2(px(p) - pet.x, pz(p) - pet.z)
+      petting(pet, p)
+      return pet
+    },
+    chase(p) {
+      const list = pets.filter(item => loose(item) && (item.species === 'dog' || item.species === 'goat') && Math.hypot(item.x - px(p), item.z - pz(p)) < 14)
+      if (!list.length || still() || away) return
+      const pet = pick(list)
+      rest(pet, 'stand', 0)
+      Object.assign(pet, { mode: 'follow', person: p, t: between(6, 12), doing: `correndo atrás de ${p.agent.name}`, pace: 0 })
+    },
+    feed(p) {
+      if (away) return null
+      const pet = pets.find(item => item.person === p && item.doing.startsWith('pedindo') && item.mood !== 'de barriga cheia')
+      if (!pet) return null
+      pet.mood = 'de barriga cheia'
+      pet.last = `ganhou petisco de ${p.agent.name}`
+      emit('emote', pet, 'NHAM')
+      emit('sound', pet, pick(pet.kind.call))
+      return pet
+    },
     gestures,
     grids,
     set raining(value) {

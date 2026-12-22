@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { ROOMS, SMOKING, YARD, HALF, GATE_Z } from './nav.js'
+import { ROOMS, SMOKING, YARD, HALF, GATE_Z, STAGE } from './nav.js'
 
-const PLACES = { ...ROOMS, smoking: SMOKING }
+const PLACES = { ...ROOMS, smoking: SMOKING, stage: { label: 'Palco' } }
 const HOME_TARGET = new THREE.Vector3(-1.6, 0, 0)
 const HOME_OFFSET = new THREE.Vector3(34, 50, 52.4)
 const UP = new THREE.Vector3(0, 1, 0)
@@ -25,6 +25,7 @@ function billboard(centre, width, height) {
 
 function outline(key) {
   if (key === 'smoking') return box(YARD.x - 7.5, YARD.x + 7.5, 2.6, GATE_Z, YARD.z + 6)
+  if (key === 'stage') return box(STAGE.x - STAGE.w / 2, STAGE.x + STAGE.w / 2, 3, STAGE.z - STAGE.d / 2, STAGE.z + STAGE.d / 2)
   const { x, z } = ROOMS[key]
   return [...box(x - HALF, x + HALF, 2.6, z - HALF, z + HALF), ...billboard(at(x, 3.5, z - HALF), 6.4, 1.6)]
 }
@@ -188,6 +189,7 @@ export function createFocus({ camera, controls, canvas, homeZoom }) {
     for (const [name, room] of Object.entries(ROOMS)) {
       if (within(billboard(at(room.x, 3.5, room.z - HALF), 6, 1.3), x, y, reach)) return name
     }
+    if (within(billboard(at(0, 4.4, 11.2), 7, 1.5), x, y, reach)) return 'stage'
     const yard = [flat(YARD.x, YARD.z + 5, 5.2, 1.3), box(YARD.x - 0.65, YARD.x + 0.65, 1.3, YARD.z - 0.65, YARD.z + 0.65)]
     return yard.some(points => within(points, x, y, reach)) ? 'smoking' : null
   }

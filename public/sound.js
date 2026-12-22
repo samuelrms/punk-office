@@ -1,5 +1,5 @@
-import { createKit, SOUNDSCAPES, VOICES } from './ambience.js'
-import { ROOMS, HALF, GATE_Z } from './nav.js'
+import { createKit, createBand, SOUNDSCAPES, VOICES } from './ambience.js'
+import { ROOMS, HALF, GATE_Z, STAGE } from './nav.js'
 
 const KEY = 'office-sound'
 const DEFAULT_VOLUME = 0.6
@@ -7,7 +7,8 @@ const MAX_TYPISTS = 6
 const HORIZON = 0.1
 const OUTDOORS = ['overview', 'smoking']
 
-const whereabouts = (x, z) => (z > GATE_Z ? 'smoking' : Object.keys(ROOMS).find(key => Math.abs(x - ROOMS[key].x) < HALF && Math.abs(z - ROOMS[key].z) < HALF))
+const onStage = (x, z) => Math.abs(x - STAGE.x) < STAGE.w / 2 && Math.abs(z - STAGE.z) < STAGE.d / 2
+const whereabouts = (x, z) => (z > GATE_Z ? 'smoking' : onStage(x, z) ? 'stage' : Object.keys(ROOMS).find(key => Math.abs(x - ROOMS[key].x) < HALF && Math.abs(z - ROOMS[key].z) < HALF))
 
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value))
 const between = (low, high) => low + Math.random() * (high - low)
@@ -56,6 +57,9 @@ export function createSound({ camera, focus }) {
   let waiting = null
   const typists = new WeakMap()
   const voiced = {}
+  let playing = []
+  let band = null
+  let amp = null
 
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'office-sound-toggle' })
   const slider = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 100, step: 1, value: Math.round(volume * 100) })
@@ -107,6 +111,8 @@ export function createSound({ camera, focus }) {
       kit.loop(kit.white, kit.filter('highpass', 900, 0.5, kit.filter('lowpass', 7000, 0.5, kit.gain(0.09, tap))))
       return tap
     })
+    amp = kit.gain(0, ambience)
+    band = createBand(kit)
     distant = kit.filter('lowpass', 1600, 0.5, kit.gain(0.6, channels.get('overview').input))
   }
 
@@ -166,6 +172,8 @@ export function createSound({ camera, focus }) {
     for (const tap of rainfall ?? []) tap.gain.setTargetAtTime(raining ? 1 : 0, context.currentTime, 1.5)
   })
 
+  addEventListener('office:band', ({ detail }) => (playing = detail))
+
   addEventListener('office:pet', ({ detail: { sound, x, z } }) => {
     if (!context || context.state !== 'running' || document.hidden) return
     const active = focus.key ?? 'overview'
@@ -199,6 +207,7 @@ export function createSound({ camera, focus }) {
       channel.weight = key === active ? weight : 0
       channel.input.gain.setTargetAtTime(channel.weight, now, 0.3)
     }
+    amp.gain.setTargetAtTime(active === 'stage' ? 0.8 : active === 'overview' ? 0.28 : 0, now, 0.3)
   }
 
   function atmosphere(now) {
@@ -270,6 +279,7 @@ export function createSound({ camera, focus }) {
       type(people, now)
       atmosphere(now)
       coffee(people, now)
+      if (playing.length && (!focus.key || focus.key === 'stage')) band(amp, now, playing)
     },
   }
 }

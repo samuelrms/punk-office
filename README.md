@@ -300,6 +300,14 @@ Each character is a session or a subagent. Subagents have dashed labels. The bub
 
 Open the page already focused on a room with `?sala=`: `reading`, `coding`, `running`, `thinking`, `meeting`, `external`, `waiting`, `idle` or `smoking`.
 
+### Residents and pets
+
+Residents are up to four people who are always in the office and are not agents: they play in a band on the stage, visit the kitchen, reception, meeting room, library and smoking area, and mingle with the pets and the characters. They are not counted, listed or removable. Without a config file there are none.
+
+Copy `residents.example.json` to `residents.json` in the hub's `DATA_DIR` (the project folder by default), or to `config/residents.json` when using Docker Compose. Both paths are ignored by git. Each resident has `name`, `partner`, `instrument` (`vocal`, `guitar`, `bass`, `drums`), `about`, `skin` (`light`, `tan`, `brown`, `dark`), `hairStyle` (`mohawk`, `spikes`, `twin`, `side`, `long`, `short`), `hairColor` and `outfit` (`#rrggbb`). The `pets` object renames animals by id: `cockatiel1`, `cockatiel2`, `tricolor`, `black`, `orange`, `blacktan`, `golden`, `malinois`, `cow`, `goat`, each with `name` and `about`. Reload the page after editing.
+
+The file is only sent to browsers that pass the access key; with `OFFICE_AUTH=off`, anyone who reaches the hub can read it.
+
 ### The smoking area
 
 A finished session first rests in the break room. After 5 quiet minutes it steps outside to the Fumódromo. "Remover todos os fumantes" in the list clears them all at once.
@@ -410,6 +418,7 @@ Hub and single machine (`server.js`):
 | `PORT` | `4545` | Port |
 | `ALLOWED_HOSTS` | empty | Extra `Host` values accepted, comma separated. `localhost` and `127.0.0.1` are always accepted |
 | `DATA_DIR` | project folder | Where `office.key`, `overrides.json` (names, roles, models) and `removed.json` are stored. `/data` in Docker |
+| `RESIDENTS_FILE` | `DATA_DIR/residents.json` | Residents and pet names. Compose sets it to `/config/residents.json`, mounted from `./config` |
 | `EMBEDDED` | enabled | `0` stops the server from reading this computer's own sessions. `0` in Docker |
 | `ALLOW_RUN` | enabled | Sessions of the server's own computer: `0` disables launching and messaging |
 | `OFFICE_KEY` | generated | Access key. Takes precedence over `DATA_DIR/office.key` |

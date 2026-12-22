@@ -110,14 +110,31 @@ export function markOrigin(person, color) {
 
 export const labelHeight = (agent, sit) => (3.35 - sit * 0.5) * (agent.parent ? 0.85 : 1)
 
-export function createPunk(agent, seed) {
+const RESIDENT_STYLES = {
+  mohawk: HAIRSTYLES[0],
+  spikes: HAIRSTYLES[1],
+  twin: HAIRSTYLES[2],
+  side: HAIRSTYLES[3],
+  long(head, look) {
+    put(head, geo.sphere(0.46, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), look, 0, 0.03, -0.02)
+    put(head, geo.box(0.72, 0.85, 0.2), look, 0, -0.3, -0.34, 0.08)
+    for (const side of [-1, 1]) put(head, geo.capsule(0.11, 0.55, 3, 8), look, side * 0.41, -0.22, -0.08, 0, 0, side * 0.08)
+    put(head, geo.box(0.5, 0.13, 0.12), look, -0.08, 0.32, 0.32, 0, 0, 0.3)
+  },
+  short(head, look) {
+    put(head, geo.sphere(0.445, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.7), look, 0, 0.03, -0.02)
+    put(head, geo.box(0.42, 0.11, 0.14), look, 0.02, 0.35, 0.28, -0.3)
+  },
+}
+
+export function createPunk(agent, seed, look = {}) {
   const sub = Boolean(agent.parent)
   const group = new THREE.Group()
   const body = pivot(group, 0, 0, 0)
-  const color = HAIR[seed % HAIR.length]
+  const color = look.hairColor ?? HAIR[seed % HAIR.length]
   const hair = solid(color, 0.55, 0, 0.45)
-  const skin = solid(SKIN[(seed >>> 3) % SKIN.length], 0.7)
-  const jacket = sub ? solid(0x14465a, 0.7, 0, 0.3) : solid([0x302d3b, 0x3a2030, 0x23303a][(seed >>> 7) % 3], 0.32, 0.55, 0.12)
+  const skin = solid(look.skin ?? SKIN[(seed >>> 3) % SKIN.length], 0.7)
+  const jacket = look.outfit !== undefined ? solid(look.outfit, 0.45, 0.35, 0.16) : sub ? solid(0x14465a, 0.7, 0, 0.3) : solid([0x302d3b, 0x3a2030, 0x23303a][(seed >>> 7) % 3], 0.32, 0.55, 0.12)
   const trim = neon(sub ? SUB : color)
 
   const hips = pivot(body, 0, HIP, 0)
@@ -184,7 +201,8 @@ export function createPunk(agent, seed) {
     put(head, geo.sphere(0.028, 6, 6), STEEL, 0.06, -0.08, 0.42)
   }
   const mouth = put(head, geo.box(0.17, 0.035, 0.03), BLACK, 0, -0.19, 0.38)
-  HAIRSTYLES[(seed >>> 5) % HAIRSTYLES.length](head, hair)
+  const style = RESIDENT_STYLES[look.hairStyle] ?? HAIRSTYLES[(seed >>> 5) % HAIRSTYLES.length]
+  style(head, hair)
 
   const mug = pivot(arms[1].hand, 0, -0.12, 0.1)
   put(mug, geo.cylinder(0.09, 0.08, 0.2, 10), solid(color, 0.4, 0.4, 0.4), 0, 0, 0)

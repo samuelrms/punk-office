@@ -12,8 +12,10 @@ import { createFocus } from './focus.js'
 import { pair } from './life.js'
 import { createSteam } from './steam.js'
 import { createSound } from './sound.js'
-import { createPets } from './pets.js'
+import { createPets, HEIGHT } from './pets.js'
 import { createInfo } from './info.js'
+import { createEmotes } from './emotes.js'
+import { createResidents } from './residents.js'
 
 const SMOKE_AFTER = 5 * 60e3
 const RECHECK = 5e3
@@ -85,7 +87,10 @@ const sound = createSound({ camera, focus })
 
 const people = new Map()
 const info = createInfo({ onOpen: () => select(null) })
-const pets = createPets({ scene, yard: yard.scene, people, info })
+const everyone = new Set()
+const emotes = createEmotes({ scene, yard: yard.scene, heights: HEIGHT })
+const pets = createPets({ scene, yard: yard.scene, people: everyone, info, emotes })
+const residents = createResidents({ scene, yard: yard.scene, puffs: yard.puffs, people, everyone, brain: pets.brain, emotes, info, steam })
 
 function home() {
   focus.release()
@@ -141,7 +146,11 @@ renderer.domElement.addEventListener('pointerup', event => {
   } else if (id) select(id)
 })
 
-const creatureAt = (x, y) => pets.hit(x, y, camera)
+function creatureAt(x, y) {
+  pointer.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1)
+  raycaster.setFromCamera(pointer, camera)
+  return residents.hit(raycaster) ?? pets.hit(x, y, camera)
+}
 
 renderer.domElement.addEventListener('pointermove', event => {
   if (!event.buttons) renderer.domElement.style.cursor = personAt(event.clientX, event.clientY) || creatureAt(event.clientX, event.clientY) || focus.hit(event.clientX, event.clientY) ? 'pointer' : ''
@@ -401,12 +410,17 @@ function update(next) {
     person.steam.smoking = false
     person.group.removeFromParent()
     person.element.remove()
+    everyone.delete(person)
     people.delete(id)
     last.delete(id)
   }
   const counts = {}
   for (const agent of agents) {
-    if (!people.has(agent.id)) people.set(agent.id, createPerson(agent))
+    if (!people.has(agent.id)) {
+      const created = createPerson(agent)
+      people.set(agent.id, created)
+      everyone.add(created)
+    }
     const person = people.get(agent.id)
     const key = roomKey(agent)
     const room = PLACES[key]
@@ -426,7 +440,7 @@ function update(next) {
     last.set(agent.id, state)
   }
   sift()
-  pair(people.values())
+  pair(everyone)
   const focused = document.activeElement?.closest('#office-counts [data-room]')?.dataset.room
   document.getElementById('office-counts').replaceChildren(...(Object.keys(counts).length
     ? Object.entries(PLACES).filter(([key]) => counts[key]).map(([key, room]) => {
@@ -535,10 +549,12 @@ renderer.setAnimationLoop(stamp => {
     if (person.group.visible && !person.walking && !person.path.length && person.sit > 0.6) busy.add(`${person.room}:${person.slot % SEATS[person.room].length}`)
     person.label.position.y = labelHeight(person.agent, person.sit) + (person.slot % 2) * 0.7
   }
+  residents.update(delta, time)
   world.animate(delta, time, busy, camera.zoom, focus.key)
-  world.shade(people.values(), yard.scene)
+  world.shade(everyone, yard.scene)
   world.chairs.update()
   pets.animate(delta, time, yard.conditions)
+  emotes.update(delta)
   info.update(delta)
   steam.update(delta)
   focus.animate(delta)

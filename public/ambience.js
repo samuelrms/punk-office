@@ -300,7 +300,9 @@ function overview({ brown, white, hum, loop, filter, gain, wobble, burst, tone }
   }
 }
 
-export const SOUNDSCAPES = { overview, reading: library, coding: code, running: terminal, thinking: desks, meeting, external: network, waiting: lobby, idle: kitchen, smoking: fire }
+const stage = () => ({ bed() {}, events: [] })
+
+export const SOUNDSCAPES = { stage, overview, reading: library, coding: code, running: terminal, thinking: desks, meeting, external: network, waiting: lobby, idle: kitchen, smoking: fire }
 
 export const VOICES = {
   bark({ tone, burst }, out, at) {
@@ -345,4 +347,50 @@ export const VOICES = {
     burst(out, at + 0.4, { type: 'highpass', frequency: 2400, q: 0.9, peak: 0.3, length: 0.18 })
     for (const frequency of [1870, 2630, 3490]) tone(out, at + 0.4, { frequency, peak: 0.09, length: 0.22, attack: 0.002 })
   },
+}
+
+const STEP = 60 / 132 / 2
+const ROOTS = [82.4, 82.4, 98, 110, 82.4, 82.4, 130.8, 110]
+const SHOUTS = [2, 3, 2.67, 2]
+
+export function createBand({ brown, white, tone, burst }) {
+  let next = 0
+  let step = 0
+
+  const parts = {
+    drums(out, at, beat) {
+      if (beat % 4 === 0 || beat === 3) tone(out, at, { frequency: 140, to: 45, peak: 0.6, length: 0.16, attack: 0.003 })
+      if (beat % 4 === 2) {
+        burst(out, at, { type: 'bandpass', frequency: 1900, q: 0.8, peak: 0.42, length: 0.14 })
+        tone(out, at, { wave: 'triangle', frequency: 230, to: 150, peak: 0.2, length: 0.09, attack: 0.002 })
+      }
+      burst(out, at, { type: 'highpass', frequency: 7000, q: 0.7, peak: beat % 2 ? 0.09 : 0.15, length: 0.04, buffer: white })
+    },
+    bass(out, at, beat, root) {
+      tone(out, at, { wave: 'sawtooth', frequency: root * (beat === 7 ? 1.5 : 1), peak: 0.26, length: STEP * 0.9, attack: 0.008, through: { type: 'lowpass', frequency: 420, q: 2 } })
+    },
+    guitar(out, at, beat, root) {
+      if (beat === 1 || beat === 5) return
+      const length = beat % 4 === 0 ? STEP * 1.7 : STEP * 0.6
+      for (const ratio of [2, 2.996, 4.01]) tone(out, at, { wave: 'sawtooth', frequency: root * ratio, peak: 0.075, length, attack: 0.006, through: { type: 'bandpass', frequency: 1300, q: 0.8 } })
+    },
+    vocal(out, at, beat, root, bar) {
+      if (bar % 4 < 2 || (beat !== 0 && beat !== 3 && beat !== 6)) return
+      const pitch = root * SHOUTS[(bar + beat) % SHOUTS.length] * 2
+      for (const [frequency, q] of [[800, 6], [1250, 8]]) tone(out, at, { wave: 'sawtooth', frequency: pitch, to: pitch * 0.92, peak: 0.22, length: STEP * (beat === 6 ? 1.8 : 1.1), attack: 0.02, through: { type: 'bandpass', frequency, q } })
+      burst(out, at, { type: 'bandpass', frequency: 900, q: 2, peak: 0.05, length: 0.12, buffer: brown })
+    },
+  }
+
+  return (out, now, playing) => {
+    if (next < now - 0.5) next = now + 0.05
+    while (next < now + 0.25) {
+      const beat = step % 8
+      const bar = Math.floor(step / 8)
+      const root = ROOTS[bar % ROOTS.length]
+      for (const name of playing) parts[name]?.(out, Math.max(next, now), beat, root, bar)
+      next += STEP
+      step++
+    }
+  }
 }

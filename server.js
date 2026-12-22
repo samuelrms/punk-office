@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openOverrides, clean } from './lib/overrides.js'
 import { openRemoved } from './lib/removed.js'
+import { readResidents } from './lib/residents.js'
 import { isModel } from './lib/models.js'
 import { HttpError, send, issueToken, requireToken, readMutation, readCollect } from './lib/http.js'
 import { MAX_RUNNING, MAX_TASK, stopAll } from './lib/runner.js'
@@ -17,6 +18,7 @@ const PORT = Number(process.env.PORT || 4545)
 const HOST = process.env.HOST || '127.0.0.1'
 const DATA_DIR = path.resolve(process.env.DATA_DIR || ROOT)
 const EMBEDDED = process.env.EMBEDDED !== '0'
+const RESIDENTS_FILE = path.resolve(process.env.RESIDENTS_FILE || path.join(DATA_DIR, 'residents.json'))
 
 const withPort = host => (host.includes(':') && !host.startsWith('[') ? `[${host}]` : host) + `:${PORT}`
 const ALLOWED = new Set(['localhost', '127.0.0.1', ...(['0.0.0.0', '::'].includes(HOST) ? [] : [HOST])].map(host => withPort(host).toLowerCase()))
@@ -124,6 +126,10 @@ async function api(req, res, url) {
       unsubscribe()
     })
     return
+  }
+  if (pathname === '/api/residents' && req.method === 'GET') {
+    issueToken(req)
+    return send(res, 200, await readResidents(RESIDENTS_FILE))
   }
   if (pathname === '/api/session' && req.method === 'GET') {
     const token = issueToken(req)

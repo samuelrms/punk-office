@@ -258,6 +258,15 @@
   }
 
   const routes = {
+    'GET /api/residents': () => ({
+      residents: [
+        { name: 'Nina', partner: 'Otto', instrument: 'vocal', about: 'Canta alto e desafina com estilo.', skin: 'tan', hairStyle: 'long', hairColor: '#ff2bd6', outfit: '#3a2030' },
+        { name: 'Otto', partner: 'Nina', instrument: 'guitar', about: 'Três acordes e nenhuma paciência.', skin: 'light', hairStyle: 'mohawk', hairColor: '#39ff14', outfit: '#23303a' },
+        { name: 'Lia', partner: 'Bento', instrument: 'bass', about: 'Segura o grave e o café.', skin: 'brown', hairStyle: 'twin', hairColor: '#00e5ff', outfit: '#302d3b' },
+        { name: 'Bento', partner: 'Lia', instrument: 'drums', about: 'Bate em tudo que faz barulho.', skin: 'dark', hairStyle: 'short', hairColor: '#f5f500', outfit: '#3a1620' },
+      ],
+      pets: { golden: { name: 'Biscoito' }, malinois: { name: 'Faísca Loba' }, cow: { name: 'Mimosa' }, goat: { name: 'Pistache' } },
+    }),
     'GET /api/session': () => ({ token: 'demo', maxRunning: 8, machines: copy(machines) }),
     'GET /api/run': (body, query) => ({ run: runs.get(query.get('id')) ?? null }),
     'GET /api/chat': (body, query) => {

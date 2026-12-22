@@ -300,6 +300,14 @@ Cada personagem é uma sessão ou um subagente. Subagentes têm etiqueta traceja
 
 Abra a página já focada em uma sala com `?sala=`: `reading`, `coding`, `running`, `thinking`, `meeting`, `external`, `waiting`, `idle` ou `smoking`.
 
+### Moradores e pets
+
+Moradores são até quatro pessoas que estão sempre no escritório e não são agentes: tocam em uma banda no palco, visitam a Copa, a Recepção, a Sala de Reunião, a Biblioteca e o Fumódromo, e interagem com os pets e com os bonecos. Não entram em contagens, listas nem remoção. Sem o arquivo de configuração, não há moradores.
+
+Copie `residents.example.json` para `residents.json` dentro do `DATA_DIR` do hub (por padrão, a pasta do projeto), ou para `config/residents.json` quando usar Docker Compose. Os dois caminhos são ignorados pelo git. Cada morador tem `name`, `partner`, `instrument` (`vocal`, `guitar`, `bass`, `drums`), `about`, `skin` (`light`, `tan`, `brown`, `dark`), `hairStyle` (`mohawk`, `spikes`, `twin`, `side`, `long`, `short`), `hairColor` e `outfit` (`#rrggbb`). O objeto `pets` renomeia os animais pelo id: `cockatiel1`, `cockatiel2`, `tricolor`, `black`, `orange`, `blacktan`, `golden`, `malinois`, `cow`, `goat`, cada um com `name` e `about`. Recarregue a página depois de editar.
+
+O arquivo só é enviado a navegadores que passam pela chave de acesso; com `OFFICE_AUTH=off`, quem alcançar o hub consegue lê-lo.
+
 ### Fumódromo
 
 Uma sessão encerrada descansa primeiro na copa. Depois de 5 minutos parada, vai para o Fumódromo. "Remover todos os fumantes", na lista, limpa todos de uma vez.
@@ -410,6 +418,7 @@ Hub e máquina única (`server.js`):
 | `PORT` | `4545` | Porta |
 | `ALLOWED_HOSTS` | vazio | Valores de `Host` aceitos além dos locais, separados por vírgula. `localhost` e `127.0.0.1` são sempre aceitos |
 | `DATA_DIR` | pasta do projeto | Onde ficam `office.key`, `overrides.json` (nomes, cargos, modelos) e `removed.json`. `/data` no Docker |
+| `RESIDENTS_FILE` | `DATA_DIR/residents.json` | Moradores e nomes dos pets. O Compose define `/config/residents.json`, montado de `./config` |
 | `EMBEDDED` | ligado | `0` faz o servidor não ler as sessões do próprio computador. `0` no Docker |
 | `ALLOW_RUN` | ligado | Sessões do computador do servidor: `0` desliga a criação de agentes e o envio de mensagens |
 | `OFFICE_KEY` | gerada | Chave de acesso. Tem prioridade sobre `DATA_DIR/office.key` |

@@ -185,7 +185,7 @@ export function characterShadows(scene) {
       const mesh = outside ? outdoor : indoor
       if (!group.visible || mesh.count >= BLOBS) continue
       const size = scale * (1 + sit * 0.15)
-      matrix.makeScale(size, 1, size).setPosition(group.position.x + body.position.x, outside ? -0.045 : 0.03, group.position.z + body.position.z)
+      matrix.makeScale(size, 1, size).setPosition(group.position.x + body.position.x, outside ? -0.045 : 0.03 + group.position.y, group.position.z + body.position.z)
       mesh.setMatrixAt(mesh.count++, matrix)
     }
     indoor.instanceMatrix.needsUpdate = outdoor.instanceMatrix.needsUpdate = true

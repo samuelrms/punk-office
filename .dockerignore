@@ -8,3 +8,5 @@
 !LICENSE
 **/*.log
 **/.DS_Store
+config
+**/residents.json

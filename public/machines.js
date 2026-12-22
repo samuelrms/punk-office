@@ -10,6 +10,6 @@ export function originChip(name) {
   const chip = document.createElement('span')
   chip.className = 'origin-chip'
   chip.textContent = name
-  chip.style.background = `#${machineColor(name).toString(16).padStart(6, '0')}`
+  chip.style.color = `#${machineColor(name).toString(16).padStart(6, '0')}`
   return chip
 }

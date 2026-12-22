@@ -11,14 +11,7 @@
   body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99999; background: radial-gradient(ellipse at center, transparent 55%, #000000a6 100%), repeating-linear-gradient(0deg, #00000024 0 1px, transparent 1px 3px); }
   .hud { position: fixed; z-index: 100000; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--pink); border-radius: 2px; padding: 10px 14px; box-shadow: 4px 4px 0 #000, 0 0 18px #b026ff33; }
   b, h3 { font-family: var(--stencil); font-weight: 400; letter-spacing: 1.5px; text-transform: uppercase; }
-  #office-top { top: 14px; left: 14px; }
-  #office-top b { color: var(--pink); font-size: 18px; text-shadow: 2px 2px 0 var(--purple); margin-right: 8px; }
-  #status { color: var(--green); }
-  #office-counts { top: 68px; left: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: 420px; border-left-color: var(--green); }
   .chip { font-weight: 600; }
-  #office-log { bottom: 14px; left: 14px; width: 340px; max-height: 190px; overflow: hidden; border-left-color: var(--cyan); }
-  #office-log b { color: var(--cyan); }
-  #office-log div div { padding: 3px 0; border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #b9b5c9; }
   #panel { top: 14px; right: 14px; width: 290px; max-height: calc(100vh - 28px); overflow: auto; border-left-color: var(--purple); }
   #panel h3 { color: var(--pink); margin: 6px 0 10px; font-size: 18px; overflow-wrap: anywhere; }
   #panel dl { display: grid; grid-template-columns: 80px 1fr; gap: 6px; }
@@ -42,34 +35,20 @@
   .sub .bubble { box-shadow: 2px 2px 0 var(--cyan); }
   .agent:hover .bubble, .selected .bubble, .calling .bubble, body.near .bubble { display: block; }
   .calling .bubble { background: #ff2e4d; color: #fff; }
-  #office-dock { top: 138px; left: 14px; width: 270px; max-height: calc(100vh - 360px); overflow: auto; border-left-color: var(--pink); }
-  #office-dock summary { cursor: pointer; font-family: var(--stencil); letter-spacing: 1.5px; text-transform: uppercase; color: var(--pink); }
-  .office-row { display: flex; gap: 4px; margin-top: 4px; }
-  #office-list button { border-color: var(--line); }
-  #office-list .office-item { display: block; flex: 1; min-width: 0; text-align: left; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #office-dock summary, #office-foot summary { cursor: pointer; font-family: var(--stencil); text-transform: uppercase; }
+  .office-row { display: flex; gap: 4px; }
+  #office-list .office-item { display: block; flex: 1; min-width: 0; text-align: left; text-transform: none; letter-spacing: 0; }
   #office-list .office-drop { flex: none; width: 26px; padding: 0; font-size: 15px; }
-  #office-clear { width: 100%; margin-top: 8px; }
-  #office-remove { width: 100%; margin: 10px 0 0; }
-  .office-danger, #office-remove, #office-clear { border-color: #ff2e4d; }
-  .office-danger:hover, #office-remove:hover, #office-clear:hover, #office-list .office-drop:hover { background: #ff2e4d; color: #fff; }
-  #office-confirm { inset: 0; margin: auto; width: min(360px, calc(100vw - 28px)); height: fit-content; color: #eceaf4; border-left-color: #ff2e4d; }
+  #office-confirm { inset: 0; margin: auto; width: min(360px, calc(100vw - 28px)); height: fit-content; color: #eceaf4; }
   #office-confirm::backdrop { background: #000000b3; }
   #office-confirm p { margin: 0 0 12px; line-height: 1.5; }
   #office-confirm p:empty { display: none; }
-  #office-list button.on { border-color: var(--pink); background: #2a1030; }
-  #office-list small { color: var(--cyan); }
   #office-help { margin: 8px 0; padding-left: 16px; color: #b9b5c9; font-size: 12px; line-height: 1.5; }
-  #office-home { width: 100%; }
   #history { list-style: none; margin: 8px 0; padding: 0; font: 11px ui-monospace, Menlo, monospace; color: #b9b5c9; }
   #history li { padding: 3px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-  .origin-chip { display: inline-block; max-width: 100%; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0b0a10; border-radius: 2px; padding: 0 5px; font: 800 10px/15px system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
-  .tag .origin-chip { font-size: 8px; line-height: 11px; padding: 0 4px; }
+  .origin-chip { display: inline-block; max-width: 100%; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 10px/15px system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
+  .tag .origin-chip { font-size: 8px; line-height: 11px; }
   .origin-slot:empty { display: none; }
-  .origin-group { margin-top: 8px; }
-  #office-dock .origin-group summary { display: flex; align-items: center; gap: 6px; font: 11px system-ui, sans-serif; letter-spacing: 0; color: #b9b5c9; }
-  .origin-group summary::before { content: "▸"; }
-  .origin-group[open] summary::before { content: "▾"; }
-  .origin-group em { margin-left: auto; font-style: normal; font-weight: 700; color: #eceaf4; }
   [hidden] { display: none !important; }
 </style>
 <link rel="stylesheet" href="/mobile.css">
@@ -78,24 +57,27 @@
 </script>
 </head>
 <body>
-<div class="office-column">
-<div id="office-top" class="hud"><b>Escritório</b> <span id="status">conectando…</span></div>
-<div id="office-counts" class="hud"></div>
-<div id="office-dock" class="hud">
+<div class="office-column hud">
+<div id="office-top"><b>Escritório</b> <span id="status">conectando…</span></div>
+<div id="office-counts"></div>
+<div id="office-dock">
   <details open><summary>Agentes</summary><div id="office-list"></div><button type="button" id="office-clear" hidden></button></details>
+</div>
+<div id="office-log"><b>O que está acontecendo</b><div id="lines"></div></div>
+<div id="office-foot">
   <details><summary>Controles</summary>
     <ul id="office-help">
       <li>Clique no boneco, no nome ou na lista: detalhes, chat, ligação por voz, renomear, cargo</li>
       <li>Arrastar: girar</li>
       <li>Botão direito + arrastar: mover</li>
       <li>Scroll: zoom</li>
-      <li>Esc: fechar painel · H: vista inicial</li>
+      <li>Clique no nome da sala: aproximar · Esc: ver tudo</li>
+      <li>Esc: fechar painel ou sair da sala · H: vista inicial</li>
       <li>+ Novo agente: canto inferior direito</li>
     </ul>
   </details>
-  <button id="office-home">Vista inicial</button>
+  <button type="button" id="office-home">Vista inicial</button>
 </div>
-<div id="office-log" class="hud"><b>O que está acontecendo</b><div id="lines"></div></div>
 </div>
 <div id="panel" class="hud" hidden>
   <button id="close" style="float:right">Fechar</button>

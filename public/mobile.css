@@ -19,32 +19,19 @@
   html input, html select, html textarea,
   html .ui-form input, html .ui-form select, html .ui-form textarea { font-size: 16px; }
 
-  html #office-top { top: 0; left: 0; right: 0; height: var(--office-bar); padding: var(--office-safe-top) calc(var(--office-safe-right) + 164px) 0 calc(var(--office-safe-left) + 10px); display: flex; align-items: center; gap: 6px; border-width: 0 0 1px; white-space: nowrap; overflow: hidden; }
+  html #office-top { top: 0; left: 0; right: 0; height: var(--office-bar); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
   html #office-top b { font-size: 15px; margin: 0; }
   html #status { font-size: 11px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  html .office-home-button.office-phone-only { display: block; position: fixed; z-index: 100000; top: calc(var(--office-safe-top) + 4px); right: calc(var(--office-safe-right) + 112px); width: 44px; padding: 0; font-size: 18px; background: #17141f; }
-  html #ui-new { top: calc(var(--office-safe-top) + 4px); bottom: auto; right: calc(var(--office-safe-right) + 6px); width: 102px; padding: 0 4px; z-index: 100000; background: #0b0b10; font-size: 10px; letter-spacing: .03em; }
-  html #office-counts { top: var(--office-bar); left: 0; right: 0; max-width: none; flex-wrap: nowrap; overflow-x: auto; gap: 14px; padding: 5px calc(var(--office-safe-right) + 10px) 5px calc(var(--office-safe-left) + 10px); border-width: 0 0 1px; font-size: 12px; white-space: nowrap; scrollbar-width: none; box-shadow: none; }
+  html .office-home-button.office-phone-only { display: block; position: fixed; z-index: 100000; top: calc(var(--office-safe-top) + 4px); right: calc(var(--office-safe-right) + 112px); width: 44px; padding: 0; font-size: 18px; }
+  html #ui-new { top: calc(var(--office-safe-top) + 4px); bottom: auto; right: calc(var(--office-safe-right) + 6px); width: 102px; padding: 0 4px; z-index: 100000; font-size: 10px; letter-spacing: .03em; }
+  html #office-counts { top: var(--office-bar); left: 0; right: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   html #office-log { display: none; }
 
-  html #office-dock { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 56dvh; max-height: none; overflow-y: auto; overscroll-behavior: contain; padding: 0 calc(var(--office-safe-right) + 8px) calc(var(--office-safe-bottom) + 12px) calc(var(--office-safe-left) + 8px); border-width: 2px 0 0; border-color: var(--pink); border-radius: 10px 10px 0 0; background: #0b0a10; }
+  html #office-dock { top: auto; bottom: 0; left: 0; right: 0; height: 56dvh; overflow-y: auto; overscroll-behavior: contain; }
   html #office-dock[data-office-sheet=peek] { height: calc(var(--office-safe-bottom) + 60px); overflow: hidden; }
   html #office-dock[data-office-sheet=full] { height: calc(100dvh - var(--office-bar) - 30px); }
-  html .office-sheet-bar.office-phone-only { display: flex; position: sticky; top: 0; z-index: 2; gap: 8px; align-items: center; padding: 8px 0 6px; background: #0b0a10; touch-action: none; }
-  html .office-sheet-bar button:first-child { flex: 1; text-align: left; border: 0; background: none; color: var(--pink); font: 17px var(--stencil); letter-spacing: 1.5px; }
-  html #office-dock > details:first-of-type > summary { display: none; }
-  html #office-dock > details:nth-of-type(2), html #office-home { display: none; }
-  html .office-row { gap: 6px; margin-top: 6px; }
-  html #office-list .office-item { padding: 9px 10px; min-height: 64px; white-space: normal; line-height: 1.35; font-size: 12px; border-color: #ffffff33; }
-  html #office-list .office-item > br { display: none; }
-  html #office-list .office-item > span { font-size: 16px; font-weight: 700; margin-right: 8px; overflow-wrap: anywhere; }
-  html #office-list .office-item > small { font-size: 12px; font-weight: 700; text-transform: uppercase; }
-  html #office-list .office-item::after { content: attr(data-info); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; color: #b9b5c9; font-size: 13px; margin-top: 2px; }
-  html #office-list .office-item:active::after, html #office-list .office-item:hover::after { color: inherit; }
-  html #office-list .office-item:active > small, html #office-list .office-item:hover > small { color: inherit; }
-  html #office-list .office-drop { width: 44px; font-size: 20px; }
-  html #office-dock summary { min-height: 44px; align-content: center; }
-  html #office-dock .origin-group summary { min-height: 44px; font-size: 13px; }
+  html .office-sheet-bar.office-phone-only { display: flex; position: sticky; top: 0; z-index: 2; gap: 8px; align-items: center; touch-action: none; }
+  html .office-sheet-bar button:first-child { flex: 1; text-align: left; }
 
   html .tag { pointer-events: none; max-width: 76px; font-size: 9px; padding: 0 4px; }
   html .tag .role, html .tag .origin-slot { display: none; }

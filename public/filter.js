@@ -88,7 +88,7 @@ machineBox.setAttribute('aria-label', 'Filtrar por máquina')
 const statusBox = make('div', { className: 'office-filter-chips' })
 statusBox.setAttribute('role', 'group')
 statusBox.setAttribute('aria-label', 'Filtrar por situação')
-const body = make('div', {}, machineBox, statusBox, search)
+const body = make('div', {}, search, statusBox, machineBox)
 const toggle = make('button', { type: 'button', className: 'office-filter-toggle' })
 const section = make('div', { className: 'office-filter' }, toggle, body)
 const expand = open => {

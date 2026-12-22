@@ -304,7 +304,7 @@ A finished session first rests in the break room. After 5 quiet minutes it steps
 
 ### Agent panel, renaming and roles
 
-Click a character, its name or its list entry. The panel shows the machine, role, project, model, situation, parent agent and latest actions. Change "Nome" or "Cargo" and press "Salvar". An empty field restores the original.
+Click a character, its name or its list entry. The panel shows the machine, role, project, model, situation, parent agent and latest actions. Open "Editar nome e cargo", change "Nome" or "Cargo" and press "Salvar". An empty field restores the original.
 
 ![Side panel of an agent with its machine, role, project, latest actions and rename form](docs/screenshots/agent-panel.png)
 

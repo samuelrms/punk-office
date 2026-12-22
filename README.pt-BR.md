@@ -304,7 +304,7 @@ Uma sessão encerrada descansa primeiro na copa. Depois de 5 minutos parada, vai
 
 ### Painel do agente, nome e cargo
 
-Clique no personagem, no nome ou na lista. O painel mostra máquina, cargo, projeto, modelo, situação, chefe e últimas ações. Mude "Nome" ou "Cargo" e toque em "Salvar". Campo vazio volta ao original.
+Clique no personagem, no nome ou na lista. O painel mostra máquina, cargo, projeto, modelo, situação, chefe e últimas ações. Abra "Editar nome e cargo", mude "Nome" ou "Cargo" e toque em "Salvar". Campo vazio volta ao original.
 
 ![Painel lateral de um agente com máquina, cargo, projeto, últimas ações e formulário de nome](docs/screenshots/agent-panel.png)
 

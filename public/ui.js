@@ -181,7 +181,7 @@ function renderActions(agent) {
     await request('/api/rename', { id, ...Object.fromEntries([...changed].map(key => [key, values[key]])) })
     note(message, 'Salvo')
   })
-  container.append(form)
+  container.append(el('details', { className: 'ui-edit' }, el('summary', { textContent: 'Editar nome e cargo' }), form))
   watchRun(id, container)
 }
 

@@ -23,7 +23,7 @@ punk-office is not affiliated with Anthropic.
 
 - The hub works with any VPN or private network. The Compose variable `TAILSCALE_IP` is now `BIND_IP`; the old name is still accepted, so existing `.env` files keep working.
 - The access key is on by default. When upgrading, give it to every collector and browser, or set `OFFICE_AUTH=off`.
-- Panels and information blocks have a brutalist style with more space between sections.
+- Panels have a brutalist style with a single surface level: sections are separated by spacing, headings and thin dividers, the left side is one column, and the rename form opens from "Editar nome e cargo".
 - Claude processes stay running between messages and partial text is streamed to the page, so follow-up replies arrive much sooner. Calls speak sentence by sentence and ask for short spoken answers.
 - Collectors receive commands through a long-poll and push replies as they happen.
 - Voice capture is continuous and sends only after a pause or when you press Enviar.

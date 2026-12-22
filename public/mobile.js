@@ -61,7 +61,7 @@ addEventListener('pointerdown', event => (canvasPress = event.isPrimary && event
 addEventListener('pointerup', event => {
   const start = canvasPress
   canvasPress = null
-  if (!phone.matches || !start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return
+  if (event.officeRoom || !phone.matches || !start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return
   let best = null
   for (const tag of document.querySelectorAll('.agent .tag')) {
     const box = tag.getBoundingClientRect()

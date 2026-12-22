@@ -8,6 +8,7 @@ import { buildYard } from './yard.js'
 import { machineColor, originChip } from './machines.js'
 import { askRemove } from './remove.js'
 import { shows, filtering, track, sift } from './filter.js'
+import { createFocus } from './focus.js'
 
 const SMOKE_AFTER = 5 * 60e3
 const RECHECK = 5e3
@@ -73,7 +74,10 @@ if (Object.hasOwn(PLACES, view.get('sala') ?? '')) {
   camera.updateProjectionMatrix()
 }
 
+const focus = createFocus({ camera, controls, canvas: renderer.domElement, homeZoom })
+
 function home() {
+  focus.release()
   controls.target.set(-1.6, 0, 0)
   camera.position.set(32.4, 50, 52.4)
   camera.zoom = homeZoom()
@@ -113,16 +117,23 @@ function personAt(x, y) {
 renderer.domElement.addEventListener('pointerup', event => {
   if (!pressed || event.button !== 0 || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > (event.pointerType === 'touch' ? 12 : 5)) return
   const id = personAt(event.clientX, event.clientY)
-  if (id) select(id)
+  const room = focus.hit(event.clientX, event.clientY)
+  if (room && (!id || camera.zoom <= 1.7 || room === focus.key)) {
+    event.officeRoom = true
+    focus.toggle(room)
+  } else if (id) select(id)
 })
 
 renderer.domElement.addEventListener('pointermove', event => {
-  if (!event.buttons) renderer.domElement.style.cursor = personAt(event.clientX, event.clientY) ? 'pointer' : ''
+  if (!event.buttons) renderer.domElement.style.cursor = personAt(event.clientX, event.clientY) || focus.hit(event.clientX, event.clientY) ? 'pointer' : ''
 })
 
 addEventListener('keydown', event => {
   if (event.target.closest('input, textarea, select, dialog')) return
-  if (event.key === 'Escape') select(null)
+  if (event.key === 'Escape') {
+    if (selected) select(null)
+    else focus.exit()
+  }
   if (event.key.toLowerCase() === 'h' && !event.metaKey && !event.ctrlKey) home()
 })
 document.getElementById('office-home').addEventListener('click', home)
@@ -164,7 +175,7 @@ function listItem(agent) {
   const open = item.firstChild
   open.firstChild.textContent = agent.name
   open.lastChild.textContent = PLACES[roomKey(agent)].verb
-  open.dataset.info = `${[agent.machine, agent.role].filter(Boolean).join(' · ')}\n${agent.detail || 'Sem detalhe no momento'}`
+  open.dataset.info = [agent.role, agent.detail || 'Sem detalhe no momento'].filter(Boolean).join(' · ')
   open.classList.toggle('on', agent.id === selected)
   item.lastChild.setAttribute('aria-label', `Remover ${agent.name}`)
   return item
@@ -313,9 +324,8 @@ function renderPanel() {
       ['Cargo', agent.role],
       ['Projeto', agent.project],
       ['Modelo', agent.chosenModel ? `${agent.model} (próximas mensagens: ${agent.chosenModel})` : agent.model],
-      ['Situação', PLACES[roomKey(agent)].verb],
-      ['Detalhe', agent.detail || '—'],
-      ['Chefe', parent?.name || '—'],
+      ['Situação', [PLACES[roomKey(agent)].verb, agent.detail].filter(Boolean).join(' · ')],
+      ...(parent ? [['Chefe', parent.name]] : []),
       ['Visto', new Date(agent.updatedAt).toLocaleTimeString('pt-BR')],
     ]
     document.getElementById('fields').replaceChildren(...rows.flatMap(([key, value]) => [
@@ -337,11 +347,13 @@ document.getElementById('close').addEventListener('click', () => select(null))
 
 const last = new Map()
 
-function log(text, machine, id) {
+function log(name, text, machine, id) {
   const lines = document.getElementById('lines')
-  const line = tag('', `${new Date().toLocaleTimeString('pt-BR')}  `)
-  if (machine) line.append(originChip(machine), ' ')
-  line.append(text)
+  const line = tag('', '')
+  const who = Object.assign(document.createElement('strong'), { textContent: name })
+  if (machine) who.style.color = `#${machineColor(machine).toString(16).padStart(6, '0')}`
+  line.title = [new Date().toLocaleTimeString('pt-BR'), machine, `${name}: ${text}`].filter(Boolean).join(' · ')
+  line.append(tag('time', new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })), who, ` ${text}`)
   line.dataset.agent = id
   lines.prepend(line)
   while (lines.children.length > 60) lines.lastChild.remove()
@@ -376,17 +388,23 @@ function update(next) {
     person.element.classList.toggle('calling', key === 'waiting')
     markCall(person, agent.id)
     const state = `${key}|${agent.detail}`
-    if (last.get(agent.id) !== state) log(`${agent.name}: ${person.bubble.textContent}`, agent.machine, agent.id)
+    if (last.get(agent.id) !== state) log(agent.name, person.bubble.textContent, agent.machine, agent.id)
     last.set(agent.id, state)
   }
   sift()
+  const focused = document.activeElement?.closest('#office-counts [data-room]')?.dataset.room
   document.getElementById('office-counts').replaceChildren(...(Object.keys(counts).length
     ? Object.entries(PLACES).filter(([key]) => counts[key]).map(([key, room]) => {
       const chip = tag('chip', `${room.label} ${counts[key]}`)
       chip.style.color = `#${room.color.toString(16).padStart(6, '0')}`
+      Object.assign(chip.dataset, { room: key })
+      Object.assign(chip, { tabIndex: 0, title: `Focar em ${room.label}` })
+      chip.setAttribute('role', 'button')
+      chip.setAttribute('aria-pressed', String(focus.key === key))
       return chip
     })
     : [tag('chip', agents.length ? 'Nenhum agente no filtro' : 'Nenhuma sessão recente')]))
+  if (focused) document.querySelector(`#office-counts [data-room="${focused}"]`)?.focus()
   dispatchEvent(new CustomEvent('office:agents', { detail: agents }))
   if (wanted && alive.has(wanted)) select(wanted)
   else renderPanel()
@@ -480,7 +498,8 @@ renderer.setAnimationLoop(stamp => {
     if (person.group.visible && !person.walking && !person.path.length && person.sit > 0.6) busy.add(`${person.room}:${person.slot % SEATS[person.room].length}`)
     person.label.position.y = labelHeight(person.agent, person.sit) + (person.slot % 2) * 0.7
   }
-  world.animate(delta, time, busy, camera.zoom)
+  world.animate(delta, time, busy, camera.zoom, focus.key)
+  focus.animate(delta)
   controls.update()
   yard.animate(delta, time)
   renderer.autoClear = true

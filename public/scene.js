@@ -170,7 +170,7 @@ export function buildWorld(scene) {
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(room.label.toUpperCase(), room.color, index * 31 + 7), depthTest: false, fog: false }))
     sign.scale.set(6.4, 1.6, 1)
     sign.position.set(room.x, 3.5, room.z - HALF)
-    signs.push(sign.material)
+    signs.push([key, sign.material])
     sign.renderOrder = 10
     scene.add(sign)
 
@@ -239,8 +239,8 @@ export function buildWorld(scene) {
 
   let clock = 0
   return {
-    animate(delta, time, busy, zoom) {
-      for (const sign of signs) sign.opacity = zoom > 1.7 ? 0.22 : 1
+    animate(delta, time, busy, zoom, focused) {
+      for (const [key, sign] of signs) sign.opacity = zoom > 1.7 && key !== focused ? 0.22 : 1
       clock += delta
       if (clock > 0.16) {
         clock = 0

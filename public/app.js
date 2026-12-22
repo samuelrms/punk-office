@@ -9,6 +9,8 @@ import { machineColor, originChip } from './machines.js'
 import { askRemove } from './remove.js'
 import { shows, filtering, track, sift } from './filter.js'
 import { createFocus } from './focus.js'
+import { pair } from './life.js'
+import { createSteam } from './steam.js'
 
 const SMOKE_AFTER = 5 * 60e3
 const RECHECK = 5e3
@@ -60,6 +62,7 @@ resize()
 
 const world = buildWorld(scene)
 const yard = buildYard()
+const steam = createSteam(scene)
 
 const view = new URLSearchParams(location.search)
 if (Object.hasOwn(PLACES, view.get('sala') ?? '')) {
@@ -275,7 +278,7 @@ function createPerson(agent) {
   label.center.set(0.5, 1)
   punk.group.add(label)
   scene.add(punk.group)
-  return { ...punk, agent, label, bubble, title, role, origin, machine: null, element, seed, room: null, slot: 0, seat: null, pose: 'stand', outside: false, path: [], sit: 0, walking: false, side: 0 }
+  return { ...punk, steam: { smoking: false, wisp: 0 }, chair: -1, agent, label, bubble, title, role, origin, machine: null, element, seed, room: null, slot: 0, seat: null, pose: 'stand', outside: false, path: [], sit: 0, walking: false, side: 0 }
 }
 
 function showOrigin(person, machine) {
@@ -299,6 +302,7 @@ function send(person, key) {
   person.room = key
   person.slot = slot
   person.seat = seat
+  person.chair = seat.own === undefined ? -1 : world.chairs.find(`${key}:${seat.own}`)
 }
 
 let selected = null
@@ -378,6 +382,7 @@ function update(next) {
   for (const [id, person] of people) {
     if (alive.has(id)) continue
     person.smoking = false
+    person.steam.smoking = false
     person.group.removeFromParent()
     person.element.remove()
     people.delete(id)
@@ -405,6 +410,7 @@ function update(next) {
     last.set(agent.id, state)
   }
   sift()
+  pair(people.values())
   const focused = document.activeElement?.closest('#office-counts [data-room]')?.dataset.room
   document.getElementById('office-counts').replaceChildren(...(Object.keys(counts).length
     ? Object.entries(PLACES).filter(([key]) => counts[key]).map(([key, room]) => {
@@ -508,11 +514,15 @@ renderer.setAnimationLoop(stamp => {
     }
     person.pose = person.seat.pose
     animate(person, time, delta, yard.puffs)
+    steam.cup(person, delta)
+    if (person.sit > 0.9) world.chairs.turn(person.chair, person.hips.rotation.y)
     if (person.group.visible && !person.walking && !person.path.length && person.sit > 0.6) busy.add(`${person.room}:${person.slot % SEATS[person.room].length}`)
     person.label.position.y = labelHeight(person.agent, person.sit) + (person.slot % 2) * 0.7
   }
   world.animate(delta, time, busy, camera.zoom, focus.key)
   world.shade(people.values(), yard.scene)
+  world.chairs.update()
+  steam.update(delta)
   focus.animate(delta)
   controls.update()
   yard.animate(delta, time)

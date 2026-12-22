@@ -7,6 +7,7 @@ import * as props from './props.js'
 import { low, createHalos, createSprites, furnitureShadows, characterShadows } from './light.js'
 import { createScreens, SCREEN_GLOW } from './screens.js'
 import { AMBIENCE, createAmbience } from './rooms.js'
+import { createChairs } from './chairs.js'
 
 const SCREEN_KIND = { coding: 'code', running: 'terminal', thinking: 'thinking', external: 'external' }
 
@@ -244,6 +245,7 @@ export function buildWorld(scene) {
   const leds = [0x39ff14, 0xff6a00, 0x00e5ff].map(color => new THREE.MeshBasicMaterial({ color }))
   const screens = []
   const signs = []
+  const chairs = createChairs(scene)
 
   ground(statics)
   walls(statics)
@@ -263,7 +265,7 @@ export function buildWorld(scene) {
     scene.add(sign)
 
     FURNITURE[key].forEach((item, i) => {
-      if (item.kind === 'chair') props.chair(statics, item.x, item.z, item.face, room.color)
+      if (item.kind === 'chair') chairs.add(`${key}:${i}`, item.x, item.z, item.face, room.color)
       if (item.kind === 'sofa') props.sofa(statics, item.x, item.z, item.w - 0.4, item.face, room.color)
       if (item.kind === 'shelf') props.shelf(statics, item.x, item.z, item.w, i * 53 + 5)
       if (item.kind === 'rack') props.rack(statics, item.x, item.z, leds, i * 71 + 9)
@@ -349,9 +351,12 @@ export function buildWorld(scene) {
   scene.add(auras)
   const shade = characterShadows(scene)
 
+  chairs.build()
+
   let clock = 0
   return {
     shade,
+    chairs,
     animate(delta, time, busy, zoom, focused) {
       for (const [key, sign] of signs) sign.opacity = zoom > 1.7 && key !== focused ? 0.22 : 1
       clock += delta

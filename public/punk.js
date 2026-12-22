@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { geo, solid, neon, glow, decal, put, css, canvasTexture, FONT } from './kit.js'
 import { skull } from './art.js'
+import { still, frame, temper, act, blinking, breathing } from './life.js'
 
 const HAIR = [0xff2bd6, 0x39ff14, 0xb026ff, 0x00e5ff, 0xff6a00, 0xff1f3d, 0xf5f500, 0xf4f4f8]
 const SKIN = [0xf2c9a1, 0xd9a074, 0xa9714b, 0x7a4f35]
@@ -23,7 +24,6 @@ const HALO = new THREE.SpriteMaterial({ map: glow(0xff7a22, 1).map, color: 0xff7
 const DRAG = { lift: -1.15, turn: -0.15, spread: -0.9, bend: -1.25 }
 const HOLD = { lift: -0.3, bend: -1.15 }
 
-const still = matchMedia('(prefers-reduced-motion: reduce)')
 const chain = new THREE.Quaternion()
 const lean = new THREE.Quaternion()
 const RIGHT_AXIS = new THREE.Vector3(1, 0, 0)
@@ -171,18 +171,19 @@ export function createPunk(agent, seed) {
     put(head, geo.sphere(0.09, 8, 8), skin, x, -0.02, 0)
     put(head, geo.torus(0.055, 0.015, 5, 10), STEEL, x * 1.08, -0.12, 0, 0, Math.PI / 2)
   }
+  const eyes = []
   if (sub) {
     put(head, geo.box(0.62, 0.15, 0.12), BLACK, 0, 0.04, 0.38)
-    put(head, geo.box(0.52, 0.06, 0.02), neon(SUB), 0, 0.04, 0.45)
+    eyes.push(put(head, geo.box(0.52, 0.06, 0.02), neon(SUB), 0, 0.04, 0.45))
   } else {
     for (const x of [-0.15, 0.15]) {
       put(head, geo.box(0.18, 0.09, 0.04), BLACK, x, 0.03, 0.39)
-      put(head, geo.sphere(0.035, 8, 8), neon(0xffffff), x, 0.03, 0.42)
+      eyes.push(put(head, geo.sphere(0.035, 8, 8), neon(0xffffff), x, 0.03, 0.42))
       put(head, geo.box(0.2, 0.045, 0.05), BLACK, x, 0.13, 0.39, 0, 0, x * 1.3)
     }
     put(head, geo.sphere(0.028, 6, 6), STEEL, 0.06, -0.08, 0.42)
   }
-  put(head, geo.box(0.17, 0.035, 0.03), BLACK, 0, -0.19, 0.38)
+  const mouth = put(head, geo.box(0.17, 0.035, 0.03), BLACK, 0, -0.19, 0.38)
   HAIRSTYLES[(seed >>> 5) % HAIRSTYLES.length](head, hair)
 
   const mug = pivot(arms[1].hand, 0, -0.12, 0.1)
@@ -215,7 +216,7 @@ export function createPunk(agent, seed) {
     put(group, geo.torus(0.72, 0.045, 6, 28), neon(SUB), 0, 0.05, 0, Math.PI / 2)
   }
 
-  return { group, body, hips, torso, head, legs, arms, mug, book, cigarette, phone, tip, ember, smoking: false, wisp: 0, breath: 0, scale: sub ? SUB_SCALE : 1 }
+  return { group, body, hips, torso, head, eyes, mouth, temper: temper(seed), partner: null, settled: false, legs, arms, mug, book, cigarette, phone, tip, ember, smoking: false, wisp: 0, breath: 0, scale: sub ? SUB_SCALE : 1 }
 }
 
 const POSES = {
@@ -226,6 +227,13 @@ const POSES = {
   lounge: { lean: -0.22, head: 0.08, shoulder: -0.15, elbow: -0.8, spread: 0.2 },
   smoke: { lean: -0.04, head: 0.02, shoulder: 0, elbow: -0.3, spread: 0.1 },
   drink: { lean: -0.03, head: -0.05, shoulder: 0, elbow: -0.3, spread: 0.08 },
+}
+
+const mix = (value, target) => value + (target - value) * 0.2
+
+function level({ shoulder, elbow }, object, pitch) {
+  chain.copy(shoulder.quaternion).multiply(elbow.quaternion).invert()
+  object.quaternion.copy(chain).multiply(lean.setFromAxisAngle(RIGHT_AXIS, pitch))
 }
 
 function smoke(person, puffs, delta, dragging, exhaling) {
@@ -251,70 +259,81 @@ function smoke(person, puffs, delta, dragging, exhaling) {
 }
 
 export function animate(person, time, delta, puffs) {
-  const { hips, torso, head, legs, arms, mug, book, cigarette, tip, ember, body, sit, walking, pose, seed, scale } = person
-  const rest = POSES[walking ? 'stand' : pose]
-  const settled = !walking && (sit > 0.98 || pose === 'stand' || pose === 'drink' || pose === 'smoke')
-  const active = walking ? POSES.stand : sit > 0 || pose === 'drink' || pose === 'smoke' ? rest : POSES.stand
-  const mix = (value, target) => value + (target - value) * 0.2
+  const { hips, torso, head, eyes, mouth, legs, arms, mug, book, cigarette, tip, ember, body, sit, walking, pose, seed, scale } = person
+  const upright = pose === 'stand' || pose === 'drink' || pose === 'smoke'
+  const settled = !walking && !person.path.length && (sit > 0.98 || upright)
+  const active = walking ? POSES.stand : sit > 0 || upright ? POSES[pose] : POSES.stand
   const stride = walking ? Math.sin(time * 10 + seed) : 0
+  person.settled = settled
 
-  hips.position.y = HIP - (HIP - SEAT) * sit
-  body.position.y = sit * SEAT * (1 - scale) + (walking ? Math.abs(Math.cos(time * 10 + seed)) * 0.08 : 0)
-  legs.forEach(({ thigh, knee }, i) => {
-    const swing = i ? -stride : stride
-    thigh.rotation.x = -1.52 * sit + swing * 0.65
-    knee.rotation.x = 1.52 * sit + Math.max(0, -swing) * 0.9
-    thigh.rotation.z = pose === 'lounge' ? (i ? 0.1 : -0.1) * sit : 0
-  })
-  torso.rotation.x = mix(torso.rotation.x, active.lean * (sit || (settled ? 1 : 0)) + (walking ? 0.08 : 0))
-  torso.scale.y = 1 + Math.sin(time * 2 + seed) * 0.012
   const smoking = pose === 'smoke' && !walking && !person.path.length && !person.onCall && person.group.visible
   const breath = (time + (seed % 11)) % 7
   const dragging = smoking && !still.matches && breath < 1.8
   const exhaling = smoking && !still.matches && breath > 2.3 && breath < 3.3
 
-  head.rotation.x = mix(head.rotation.x, active.head + (settled && pose === 'type' ? Math.sin(time * 1.7 + seed) * 0.05 : 0) - (exhaling ? 0.28 : 0))
-  head.rotation.y = mix(head.rotation.y, settled && !dragging && !(smoking && still.matches) ? Math.sin(time * 0.45 + seed) * (pose === 'type' || pose === 'read' ? 0.18 : 0.6) : 0)
+  act(person, time, active, settled)
 
-  const typing = settled && pose === 'type'
-  const sipping = settled && pose === 'drink' && (time + seed % 7) % 6 < 1.6
-  arms.forEach(({ shoulder, elbow, fingers }, i) => {
-    const swing = i ? stride : -stride
-    let lift = active.shoulder + swing * 0.55
-    let bend = active.elbow
-    if (typing) bend += Math.sin(time * 17 + i * 2.4 + seed) * 0.07
-    if (settled && pose === 'sit' && i && Math.sin(time * 0.8 + seed) > 0.55) {
-      lift = -1.2 + Math.sin(time * 6) * 0.15
-      bend = -1.1
+  hips.position.y = HIP - (HIP - SEAT) * sit
+  hips.rotation.y = mix(hips.rotation.y, frame.swivel)
+  body.position.y = sit * SEAT * (1 - scale) + (walking ? Math.abs(Math.cos(time * 10 + seed)) * 0.08 : 0)
+  for (let i = 0; i < legs.length; i++) {
+    const { thigh, knee } = legs[i]
+    const swing = i ? -stride : stride
+    thigh.rotation.x = -1.52 * sit + swing * 0.65
+    knee.rotation.x = 1.52 * sit + Math.max(0, -swing) * 0.9
+    thigh.rotation.z = pose === 'lounge' ? (i ? 0.1 : -0.1) * sit : 0
+  }
+  const air = breathing(person, time)
+  torso.rotation.x = mix(torso.rotation.x, frame.lean * (sit || (settled ? 1 : 0)) + (walking ? 0.08 : 0))
+  torso.scale.set(1 + air * 0.012, 1 + air * 0.018, 1 + air * 0.03)
+
+  head.rotation.x = mix(head.rotation.x, frame.headX - (exhaling ? 0.28 : 0))
+  head.rotation.y = mix(head.rotation.y, dragging || (smoking && still.matches) ? 0 : frame.headY)
+  const shut = blinking(person, time) ? 0.12 : 1
+  for (let i = 0; i < eyes.length; i++) eyes[i].scale.y = shut
+  mouth.scale.y = frame.mouth
+
+  const coffee = !walking && !person.onCall && (pose === 'drink' || (pose === 'lounge' && person.room === 'idle' && settled && seed % 3 > 0))
+  const sipping = coffee && settled && !still.matches && (time * person.temper.pace + person.temper.offset) % 8 < 1.6
+  for (let i = 0; i < arms.length; i++) {
+    const { shoulder, elbow, hand, fingers } = arms[i]
+    const target = frame.arms[i]
+    let { lift, bend, turn, spread } = target
+    if (walking) lift += (i ? stride : -stride) * 0.55
+    if (coffee && i) {
+      lift = sipping ? -0.75 : -0.15
+      bend = sipping ? -1.7 : -1.3
+      spread = sipping ? -0.28 : 0.08
+      turn = 0
     }
-    if (pose === 'drink' && !walking && i) [lift, bend] = sipping ? [-0.75, -1.7] : [-0.15, -1.3]
-    let turn = 0
-    let spread = (i ? 1 : -1) * active.spread
     if (smoking && i) {
       if (dragging) ({ lift, turn, spread, bend } = DRAG)
       else ({ lift, bend } = HOLD)
     }
     const phoning = person.onCall && !walking && i
-    if (phoning) [lift, bend] = [-0.75, -1.95]
+    if (phoning) {
+      lift = -0.75
+      bend = -1.95
+    }
     shoulder.rotation.x = mix(shoulder.rotation.x, lift)
     shoulder.rotation.y = mix(shoulder.rotation.y, turn)
     shoulder.rotation.z = phoning ? -0.12 : mix(shoulder.rotation.z, spread)
     elbow.rotation.x = mix(elbow.rotation.x, bend)
-    fingers.forEach((finger, f) => (finger.rotation.x = typing ? -0.5 - Math.max(0, Math.sin(time * 21 + f * 2.1 + i * 3 + seed)) * 0.6 : 0))
-  })
+    hand.rotation.x = target.wrist
+    for (let f = 0; f < fingers.length; f++) fingers[f].rotation.x = target.tap ? -0.5 - Math.max(0, Math.sin(time * 21 + f * 2.1 + i * 3 + seed)) * 0.6 * target.tap : 0
+  }
   person.phone.visible = Boolean(person.onCall) && !walking
   person.smoking = smoking
   cigarette.visible = smoking
   if (smoking) {
-    const { shoulder, elbow } = arms[1]
-    chain.copy(shoulder.quaternion).multiply(elbow.quaternion).invert()
-    cigarette.quaternion.copy(chain).multiply(lean.setFromAxisAngle(RIGHT_AXIS, dragging ? 0.12 : -0.35))
-    const heat = dragging ? 1 : 0.35 + Math.sin(time * 5 + seed) * 0.08
+    level(arms[1], cigarette, dragging ? 0.12 : -0.35)
+    const heat = dragging ? 1 : 0.35 + (still.matches ? 0 : Math.sin(time * 5 + seed) * 0.08)
     tip.material = heat > 0.8 ? HOT : EMBER
     tip.scale.setScalar(0.9 + heat * 0.4)
     ember.scale.setScalar(0.18 + heat * 0.34)
     smoke(person, puffs, delta, dragging, exhaling)
   }
-  mug.visible = pose === 'drink' && !walking && !person.onCall
+  mug.visible = coffee
+  if (coffee) level(arms[1], mug, sipping ? -0.6 : 0)
   book.visible = pose === 'read' && sit > 0.9
 }

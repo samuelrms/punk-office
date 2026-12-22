@@ -11,6 +11,7 @@ import { shows, filtering, track, sift } from './filter.js'
 import { createFocus } from './focus.js'
 import { pair } from './life.js'
 import { createSteam } from './steam.js'
+import { createSound } from './sound.js'
 
 const SMOKE_AFTER = 5 * 60e3
 const RECHECK = 5e3
@@ -78,6 +79,7 @@ if (Object.hasOwn(PLACES, view.get('sala') ?? '')) {
 }
 
 const focus = createFocus({ camera, controls, canvas: renderer.domElement, homeZoom })
+const sound = createSound({ camera, focus })
 
 function home() {
   focus.release()
@@ -524,6 +526,7 @@ renderer.setAnimationLoop(stamp => {
   world.chairs.update()
   steam.update(delta)
   focus.animate(delta)
+  sound.animate(people)
   controls.update()
   yard.animate(delta, time)
   renderer.autoClear = true

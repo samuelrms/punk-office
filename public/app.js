@@ -61,7 +61,7 @@ addEventListener('resize', resize)
 resize()
 
 const world = buildWorld(scene)
-const yard = buildYard()
+const yard = buildYard(scene)
 const steam = createSteam(scene)
 
 const view = new URLSearchParams(location.search)

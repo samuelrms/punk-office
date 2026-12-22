@@ -53,7 +53,6 @@ async function page() {
   html = replace(html, '<meta charset="utf-8">', [
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">`,
-    '<link rel="icon" href="data:,">',
     '<link rel="stylesheet" href="/demo/demo.css">',
     '<script src="/demo/demo.js"></script>',
   ].join('\n'))

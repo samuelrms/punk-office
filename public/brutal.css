@@ -94,7 +94,8 @@ html body #office-top { display: flex; align-items: center; gap: var(--office-2)
 html body #office-top b { font-size: 19px; line-height: 1.2; color: var(--office-pink); margin: 0; }
 html body #office-top::after { content: ""; flex: none; width: 30px; height: 30px; margin: -5px 0; background: var(--office-flower) center / contain no-repeat; }
 html body #status { margin-left: auto; font: 800 10px/16px system-ui, sans-serif; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; color: var(--office-muted); }
-html body #office-top #office-toggle { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; font-size: 13px; line-height: 1; }
+html body #office-top #office-toggle { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; font-size: 16px; line-height: 1; color: #f4f0fb; background: #0d0c11; }
+html body #office-top #office-toggle:hover { color: #ffc933; background: #0d0c11; }
 @media (max-width: 760px), (max-height: 500px) and (max-width: 1000px) { html body #office-top #office-toggle { display: none; } }
 
 html body #office-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--office-1) var(--office-2); }

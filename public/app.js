@@ -59,7 +59,7 @@ addEventListener('resize', resize)
 resize()
 
 const world = buildWorld(scene)
-const yard = buildYard()
+const yard = buildYard(scene)
 
 const view = new URLSearchParams(location.search)
 if (Object.hasOwn(PLACES, view.get('sala') ?? '')) {

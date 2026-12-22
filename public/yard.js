@@ -3,14 +3,93 @@ import { YARD, GATE_Z } from './nav.js'
 import { geo, solid, glow, put, random } from './kit.js'
 import { asphaltTexture, scrawlTexture } from './art.js'
 import { createSmoke } from './smoke.js'
+import { createWeather } from './weather.js'
+import { createCat } from './cat.js'
 
 const FLAMES = [0xff3b0a, 0xff6a00, 0xff9a1f, 0xffd24a]
 const SPARKS = 70
 const PUFFS = 14
+const EMBERS = 56
+const TAIL = 0.045
+const HOT = new THREE.Color(0xffa23a)
+const DEEP = new THREE.Color(0xff5a14)
 
 const flame = color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })
 
-export function buildYard() {
+const jitter = (time, seed) => Math.sin(time * 7.3 + seed) * 0.5 + Math.sin(time * 13.1 + seed * 2.7) * 0.3 + Math.sin(time * 29.7 + seed * 5.3) * 0.2
+
+function createBursts(scene, x, z) {
+  const positions = new Float32Array(EMBERS * 6)
+  const colors = new Float32Array(EMBERS * 6)
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+  lines.frustumCulled = false
+  scene.add(lines)
+  const point = new Float32Array(EMBERS * 3)
+  const speed = new Float32Array(EMBERS * 3)
+  const left = new Float32Array(EMBERS)
+  let cursor = 0
+  let wait = 1
+
+  function burst(count) {
+    const heading = Math.random() * Math.PI * 2
+    for (let n = 0; n < count; n++) {
+      const i = cursor
+      cursor = (cursor + 1) % EMBERS
+      const angle = heading + (Math.random() - 0.5) * 2.4
+      const out = 0.5 + Math.random() * 1.8
+      point[i * 3] = x
+      point[i * 3 + 1] = 1.3
+      point[i * 3 + 2] = z
+      speed[i * 3] = Math.cos(angle) * out
+      speed[i * 3 + 1] = 2.5 + Math.random() * 3
+      speed[i * 3 + 2] = Math.sin(angle) * out
+      left[i] = 1 + Math.random() * 1.2
+    }
+  }
+
+  function update(delta, damp) {
+    wait -= delta
+    if (wait <= 0) {
+      wait = 0.7 + Math.random() * 3.3 + damp * 3
+      burst(4 + Math.floor(Math.random() * (14 - damp * 8)))
+    }
+    for (let i = 0; i < EMBERS; i++) {
+      const a = i * 3
+      const b = i * 6
+      if (left[i] > 0) {
+        left[i] -= delta * (1 + damp)
+        speed[a + 1] -= 7 * delta
+        for (let k = 0; k < 3; k++) point[a + k] += speed[a + k] * delta
+        if (point[a + 1] < 0) {
+          point[a + 1] = 0
+          speed[a] *= 0.4
+          speed[a + 1] *= -0.3
+          speed[a + 2] *= 0.4
+        }
+      }
+      const heat = Math.max(0, Math.min(1, left[i]))
+      for (let k = 0; k < 3; k++) {
+        positions[b + k] = point[a + k]
+        positions[b + 3 + k] = point[a + k] - speed[a + k] * TAIL
+      }
+      colors[b] = heat
+      colors[b + 1] = heat * heat * 0.7
+      colors[b + 2] = heat * heat * 0.2
+      colors[b + 3] = heat * 0.3
+      colors[b + 4] = heat * heat * 0.1
+      colors[b + 5] = 0
+    }
+    geometry.attributes.position.needsUpdate = true
+    geometry.attributes.color.needsUpdate = true
+  }
+
+  return { update }
+}
+
+export function buildYard(office) {
   const scene = new THREE.Scene()
   const { x, z } = YARD
   const next = random(2024)
@@ -73,34 +152,54 @@ export function buildYard() {
   const puffs = createSmoke(fire.position)
   scene.add(puffs.mesh)
 
+  const spill = put(scene, geo.plane(8, 8), glow(0xff6a1a, 0.17), x, -0.035, z, -Math.PI / 2)
+  const bursts = createBursts(scene, x, z)
+  const weather = createWeather({ yard: scene, office })
+  const cat = createCat(scene)
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+
   let life = 0
+  let damp = 0
   return {
     scene,
     puffs,
     animate(delta, time) {
       life += delta
-      const flicker = Math.sin(life * 11) * 0.09 + Math.sin(life * 23.7) * 0.06 + Math.random() * 0.08
-      fire.intensity = 70 * (0.95 + flicker)
-      fire.position.x = x + Math.sin(life * 7) * 0.06
+      const calm = still.matches ? 0.25 : 1
+      const gust = Math.max(0, Math.sin(life * 0.9) * Math.sin(life * 2.3))
+      const flicker = (jitter(life, 1) * 0.16 - gust * 0.14) * calm
+      const sky = weather.update(delta, time, (1 + flicker) * (1 - damp * 0.2))
+      damp = sky.rain
+      floor.material.roughness = 0.95 - sky.wet * 0.5
+      cat.update(delta, time, sky)
+      fire.intensity = 70 * (0.98 + flicker) * (1 - damp * 0.18)
+      fire.position.set(x + jitter(life * 0.8, 3) * 0.2 * calm, 2.1 + jitter(life * 0.7, 5) * 0.16 * calm, z + jitter(life * 0.9, 8) * 0.2 * calm)
+      fire.color.lerpColors(DEEP, HOT, 0.6 + flicker * 2)
+      spill.scale.setScalar((1 + flicker) * (1 - damp * 0.15))
+      bursts.update(delta, damp)
       blaze.scale.setScalar(1 + flicker * 0.6)
       blaze.lookAt(blaze.position.x + 17, blaze.position.y + 40, blaze.position.z + 37)
       for (const { tongue, phase, height } of tongues) {
         const wave = 0.75 + Math.sin(time * 9 + phase) * 0.22 + Math.sin(time * 15 + phase * 3) * 0.12
-        tongue.scale.set(1.1 - wave * 0.25, height * wave * 1.4, 1.1 - wave * 0.25)
-        tongue.position.y = 1.05 + 0.45 * height * wave * 1.4
+        const reach = height * wave * 1.4 * (1 - damp * 0.22)
+        tongue.scale.set(1.1 - wave * 0.25, reach, 1.1 - wave * 0.25)
+        tongue.position.y = 1.05 + 0.45 * reach
         tongue.rotation.z = Math.sin(time * 6 + phase) * 0.18
       }
-      seeds.forEach(([offset, angle, speed], i) => {
+      for (let i = 0; i < SPARKS; i++) {
+        const [offset, angle, speed] = seeds[i]
         const age = (time * 0.45 * speed + offset) % 1
         const reach = 0.15 + age * 0.9
-        positions.set([x + Math.cos(angle + age * 3) * reach, 1.3 + age * 3.6, z + Math.sin(angle + age * 3) * reach], i * 3)
-      })
+        positions[i * 3] = x + Math.cos(angle + age * 3) * reach
+        positions[i * 3 + 1] = 1.3 + age * 3.6
+        positions[i * 3 + 2] = z + Math.sin(angle + age * 3) * reach
+      }
       embers.attributes.position.needsUpdate = true
       smoke.forEach((puff, i) => {
         const age = (time * 0.16 + i / PUFFS) % 1
         puff.position.set(x + Math.sin(age * 5 + i) * 0.35 - age * 1.2, 2.2 + age * 4, z - age * 0.8)
         puff.scale.setScalar(0.7 + age * 2.3)
-        puff.material.opacity = 0.42 * Math.sin(age * Math.PI)
+        puff.material.opacity = (0.42 + damp * 0.2) * Math.sin(age * Math.PI)
       })
       puffs.update(delta, 0.95 + flicker)
     },

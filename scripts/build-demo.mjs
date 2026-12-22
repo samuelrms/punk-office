@@ -23,7 +23,7 @@ const DATA = {
   name: 'punk-office',
   description: SUMMARY,
   url: HOME,
-  image: `${HOME}og.png`,
+  image: `${HOME}og.jpg`,
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Linux, macOS',
   inLanguage: 'pt-BR',
@@ -43,7 +43,10 @@ const SEO = [
   `<meta property="og:title" content="${TITLE}">`,
   `<meta property="og:description" content="${SUMMARY}">`,
   `<meta property="og:url" content="${HOME}">`,
-  `<meta property="og:image" content="${HOME}og.png">`,
+  `<meta property="og:image" content="${HOME}og.jpg">`,
+  '<meta property="og:image:type" content="image/jpeg">',
+  '<meta property="og:image:width" content="1200">',
+  '<meta property="og:image:height" content="630">',
   '<meta name="twitter:card" content="summary_large_image">',
   `<script type="application/ld+json">${JSON.stringify(DATA)}</script>`,
 ]
@@ -114,6 +117,5 @@ for (const [name, from] of Object.entries(VENDOR)) await copy(path.join(ROOT, fr
 await copyThree()
 await page()
 await fs.cp(path.join(ROOT, 'site'), OUT, { recursive: true, filter: source => !path.basename(source).startsWith('.') })
-await copy(path.join(ROOT, 'docs/screenshots/office.png'), path.join(OUT, 'og.png'))
 await fs.writeFile(path.join(OUT, 'CNAME'), `${DOMAIN}\n`)
 console.log(`Demo built in ${path.relative(ROOT, OUT)}`)

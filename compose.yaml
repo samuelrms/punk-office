@@ -16,7 +16,7 @@ services:
       OFFICE_AUTH: ${OFFICE_AUTH:-}
     ports:
       - "127.0.0.1:${PORT:-4545}:${PORT:-4545}"
-      - "${TAILSCALE_IP:?set TAILSCALE_IP in .env}:${PORT:-4545}:${PORT:-4545}"
+      - "${BIND_IP:-${TAILSCALE_IP:?set BIND_IP in .env}}:${PORT:-4545}:${PORT:-4545}"
     volumes:
       - data:/data
     read_only: true

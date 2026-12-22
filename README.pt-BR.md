@@ -6,7 +6,7 @@
 
 Os terminais se acumulam, subagentes criam outros subagentes e um deles está esperando a sua resposta há dez minutos. O punk-office transforma isso em um lugar para olhar: cada sessão é um personagem, cada tipo de trabalho é uma sala e quem está esperando você salta aos olhos. Clique em um para ler o que ele vem dizendo, mande uma instrução ou ligue e converse.
 
-Use em um computador só ou reúna todas as máquinas em que você trabalha em um único escritório, por uma VPN privada.
+Use em um computador só ou reúna todas as máquinas em que você trabalha em um único escritório, por uma VPN ou rede privada.
 
 O punk-office é um projeto independente, sem afiliação, endosso ou patrocínio da Anthropic.
 
@@ -19,7 +19,7 @@ Todos os nomes, máquinas e projetos das imagens são inventados.
 - [O que tem](#o-que-tem)
 - [Demonstração online](#demonstração-online)
 - [Começo rápido em uma máquina](#começo-rápido-em-uma-máquina)
-- [Várias máquinas por VPN](#várias-máquinas-por-vpn)
+- [Várias máquinas em rede privada](#várias-máquinas-em-rede-privada)
 - [HTTPS, chamada por voz e celular](#https-chamada-por-voz-e-celular)
 - [Usando o escritório](#usando-o-escritório)
 - [No celular](#no-celular)
@@ -101,11 +101,11 @@ ALLOW_RUN=0 npm start
 
 Para atualizar: `git pull`, `npm ci` e reinicie.
 
-## Várias máquinas por VPN
+## Várias máquinas em rede privada
 
 ```
   notebook ──┐
-  desktop  ──┼──  VPN privada  ──  hub (máquina sempre ligada, Docker)  ──  navegador, celular
+  desktop  ──┼──  rede privada  ──  hub (máquina sempre ligada, Docker)  ──  navegador, celular
   servidor ──┘
 ```
 
@@ -114,24 +114,28 @@ Para atualizar: `git pull`, `npm ci` e reinicie.
 
 É o coletor que abre a conexão com o hub, então suas máquinas não precisam abrir porta nenhuma.
 
-O exemplo usa o [Tailscale](https://tailscale.com). **WireGuard ou qualquer outra rede privada funciona do mesmo jeito**: o que importa é que toda máquina e navegador alcancem o endereço privado do hub, e que mais ninguém alcance. Só o passo de HTTPS é específico do Tailscale.
+Qualquer VPN ou rede privada serve: WireGuard, Tailscale, Headscale, ZeroTier, NetBird, OpenVPN ou a própria rede local. O punk-office não detecta nem chama nenhuma delas. O que importa é que toda máquina e navegador alcancem o endereço privado do hub, e que mais ninguém alcance.
 
-Os exemplos usam um hub chamado `MEU-HUB` e uma tailnet chamada `your-tailnet`.
+Os exemplos usam um hub chamado `MEU-HUB`.
 
 ![Uma sala vista de perto, com etiquetas coloridas de máquina em cada personagem](docs/screenshots/machines.png)
 
-### Passo 1. Coloque todos os aparelhos na VPN
+### Passo 1. Coloque todos os aparelhos na rede
 
-Instale o Tailscale no hub, em cada máquina e no celular, e entre com todos na mesma rede. Confira de qualquer um deles:
+Instale a sua VPN no hub, em cada máquina e no celular, e coloque todos na mesma rede. Depois descubra o endereço do hub nessa rede. Ele é o valor de `BIND_IP` no próximo passo.
 
-```bash
-tailscale status
-tailscale ip -4
-```
+| Rede | Onde ver o endereço do hub, na máquina do hub |
+| --- | --- |
+| WireGuard | O `Address` da interface, por exemplo `ip -4 addr show wg0` |
+| Tailscale ou Headscale | `tailscale ip -4` |
+| ZeroTier | `sudo zerotier-cli listnetworks` |
+| NetBird | `netbird status` |
+| OpenVPN | O endereço da interface do túnel, por exemplo `ip -4 addr show tun0` |
+| Rede local | `ip -4 addr`. Reserve o endereço no roteador para ele não mudar |
 
-Com WireGuard puro, confirme que cada máquina consegue dar `ping` no endereço WireGuard do hub.
+Os nomes das interfaces dependem da sua instalação. Antes de seguir, confira que cada máquina alcança esse endereço, por exemplo com `ping`, se a sua rede permitir.
 
-Quem está fora da rede não abre o escritório. Para liberar alguém, adicione o aparelho à sua tailnet ou compartilhe a máquina do hub, lembrando que a pessoa terá [acesso total](#modelo-de-segurança).
+Quem está fora da rede não abre o escritório. Para liberar alguém, adicione o aparelho à rede, lembrando que a pessoa terá [acesso total](#modelo-de-segurança). Em uma rede local, todo aparelho dela alcança o hub, o tráfego não é criptografado e a chave de acesso é a única proteção, então use só em rede de confiança.
 
 ### Passo 2. Suba o hub
 
@@ -147,8 +151,8 @@ Edite o `.env`:
 
 | Variável | Valor |
 | --- | --- |
-| `TAILSCALE_IP` | Endereço privado do hub na VPN (`tailscale ip -4`, ou o endereço WireGuard) |
-| `ALLOWED_HOSTS` | **Todo** nome que você vai digitar para abrir o escritório, separados por vírgula, por exemplo `meu-hub:4545,100.x.y.z:4545,meu-hub.your-tailnet.ts.net` |
+| `BIND_IP` | Endereço do hub na rede privada, visto no passo 1 |
+| `ALLOWED_HOSTS` | **Todo** nome que você vai digitar para abrir o escritório, separados por vírgula, por exemplo `meu-hub:4545,x.x.x.x:4545,office.example.com` |
 | `PORT` | `4545` por padrão |
 | `OFFICE_KEY` | Vazio para gerar uma, ou a sua (8 a 256 caracteres, sem espaços) |
 
@@ -158,9 +162,9 @@ docker compose ps
 docker compose exec hub cat /data/office.key
 ```
 
-Abra `http://meu-hub:4545` e digite a chave. O escritório fica vazio até uma máquina entrar.
+Abra `http://meu-hub:4545` e digite a chave. Se a sua rede não resolver o nome do hub, use o endereço dele, aqui e nos comandos abaixo. O escritório fica vazio até uma máquina entrar.
 
-A porta é publicada no endereço da VPN e no `127.0.0.1` do próprio hub, nunca em outras interfaces. Não coloque `0.0.0.0` em `TAILSCALE_IP`. O contêiner roda com usuário sem root e sistema de arquivos somente de leitura, reinicia sozinho enquanto você não o parar, tem healthcheck e guarda a chave, os nomes e os cargos em um volume.
+A porta é publicada em `BIND_IP` e no `127.0.0.1` do próprio hub, nunca em outras interfaces. Não coloque `0.0.0.0` em `BIND_IP`. O contêiner roda com usuário sem root e sistema de arquivos somente de leitura, reinicia sozinho enquanto você não o parar, tem healthcheck e guarda a chave, os nomes e os cargos em um volume.
 
 ### Passo 3. Coloque cada máquina no escritório
 
@@ -208,7 +212,7 @@ Se a própria máquina do hub roda o Claude Code, coloque-a também, usando `htt
 curl -fsSL http://meu-hub:4545/entrar | bash -s -- --remover
 ```
 
-O comando executa o que o hub enviar, então use só com um hub seu, pela VPN ou por HTTPS.
+O comando executa o que o hub enviar, então use só com um hub seu, pela rede privada ou por HTTPS.
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}, "themeVariables": {"fontFamily": "Arial", "fontSize": "14px"}}}%%
@@ -253,39 +257,38 @@ docker compose up -d --build
 
 Depois rode o `/entrar` de novo em cada máquina. `docker compose down` para o hub e mantém os dados; `docker compose down -v` apaga também a chave, os nomes e os cargos.
 
-Depois de um reboot, o Docker pode subir antes de a VPN ter o endereço e falhar ao publicar a porta. Rode `docker compose up -d` de novo. Para evitar, faça o serviço do Docker iniciar depois do `tailscaled` (ou da sua unidade do WireGuard), ou defina o sysctl `net.ipv4.ip_nonlocal_bind=1`.
+Instalações antigas têm `TAILSCALE_IP` no `.env`. Ela continua sendo lida quando `BIND_IP` não está definida, então não há nada a mudar ao atualizar.
+
+Depois de um reboot, o Docker pode subir antes de a VPN ter o endereço e falhar ao publicar a porta. Rode `docker compose up -d` de novo. Para evitar, faça o serviço do Docker iniciar depois do serviço da sua VPN (por exemplo `wg-quick@wg0`, `zerotier-one`, `netbird` ou `tailscaled`), ou defina o sysctl `net.ipv4.ip_nonlocal_bind=1`.
 
 ## HTTPS, chamada por voz e celular
 
-O navegador só libera o microfone em HTTPS ou em `localhost`. Todo o resto do escritório funciona em HTTP puro dentro da VPN.
+O navegador só libera o microfone em HTTPS ou em `localhost`. Todo o resto do escritório funciona em HTTP puro dentro da rede privada. Escolha uma destas opções. Em qualquer uma, acrescente o nome que você abre ao `ALLOWED_HOSTS` e rode `docker compose up -d` de novo.
 
-**Com Tailscale.** Ative o MagicDNS e os certificados HTTPS na tailnet e rode na máquina do hub:
+**Proxy reverso, em qualquer rede.** Rode no hub um proxy reverso com TLS que mantenha o cabeçalho `Host` original e envie `X-Forwarded-Proto: https`. O [Caddy](https://caddyserver.com) faz as duas coisas por padrão. Com um domínio seu, um registro DNS apontando um nome para o endereço privado do hub e o desafio DNS, você obtém um certificado aceito pelos navegadores sem abrir porta nenhuma para a internet. O Caddy precisa do [módulo do provedor DNS](https://github.com/caddy-dns) do seu serviço, que não vem na versão padrão. Um `Caddyfile` para o DNS da Cloudflare fica assim:
+
+```
+office.example.com {
+	bind x.x.x.x
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+	reverse_proxy 127.0.0.1:4545
+}
+```
+
+Troque `x.x.x.x` pelo mesmo endereço do `BIND_IP`; sem o `bind`, o Caddy escuta em todas as interfaces. Depois defina `ALLOWED_HOSTS=meu-hub:4545,office.example.com` e abra `https://office.example.com`. Alguns roteadores e resolvedores de DNS recusam nomes públicos que apontam para endereços privados; se o nome não resolver, confira isso.
+
+**Tailscale serve, se você usa Tailscale.** Ative o MagicDNS e os certificados HTTPS na tailnet e rode na máquina do hub:
 
 ```bash
 tailscale serve --bg 4545
 tailscale serve status
 ```
 
-1. Acrescente o nome `ts.net` mostrado ali ao `ALLOWED_HOSTS`, por exemplo `meu-hub.your-tailnet.ts.net`.
-2. Rode `docker compose up -d` de novo.
-3. Abra `https://meu-hub.your-tailnet.ts.net` no computador ou no celular e digite a chave.
+Acrescente o nome `ts.net` mostrado ali ao `ALLOWED_HOSTS`, reinicie e abra com `https://`. Se a porta 443 já estiver em uso, acrescente `--https=8443` e libere o nome **com** a porta. Continua visível só para a tailnet. **Não use `tailscale funnel`**, que publicaria o escritório na internet.
 
-Se a porta 443 já estiver em uso, sirva em outra e libere o nome **com** a porta:
-
-```bash
-tailscale serve --bg --https=8443 4545
-```
-
-```
-ALLOWED_HOSTS=meu-hub:4545,meu-hub.your-tailnet.ts.net:8443
-```
-
-Continua visível só para a tailnet. **Não use `tailscale funnel`**, que publicaria o escritório na internet.
-
-**Sem Tailscale**, duas opções:
-
-- Um túnel SSH a partir do computador que você está usando: `ssh -L 4545:localhost:4545 voce@hub` e abra http://localhost:4545.
-- Um proxy reverso com TLS dentro da rede privada que mantenha o cabeçalho `Host` original e envie `X-Forwarded-Proto: https`. Acrescente o nome dele ao `ALLOWED_HOSTS`.
+**Túnel SSH, sem certificado.** No computador que você está usando, rode `ssh -L 4545:localhost:4545 voce@hub` e abra http://localhost:4545.
 
 ## Usando o escritório
 
@@ -376,7 +379,7 @@ Em telas de até 760 px de largura, ou em telas de toque baixas na horizontal, o
 - Painel, chat, chamada e formulário de novo agente ocupam a tela toda.
 - O registro de atividades e a ajuda de controles ficam escondidos, e as sombras são desligadas.
 
-Abra pelo [endereço HTTPS](#https-chamada-por-voz-e-celular) para usar a voz. O celular precisa estar na VPN.
+Abra pelo [endereço HTTPS](#https-chamada-por-voz-e-celular) para usar a voz. O celular precisa estar na rede privada.
 
 <p>
   <img src="docs/screenshots/phone-office.png" alt="O escritório no celular, com a lista de agentes em uma gaveta" width="320">
@@ -409,7 +412,7 @@ Hub e máquina única (`server.js`):
 | `ALLOW_RUN` | ligado | Sessões do computador do servidor: `0` desliga a criação de agentes e o envio de mensagens |
 | `OFFICE_KEY` | gerada | Chave de acesso. Tem prioridade sobre `DATA_DIR/office.key` |
 | `OFFICE_AUTH` | ligada | `off` desliga a chave de acesso |
-| `TAILSCALE_IP` | exigida pelo Compose | Endereço privado em que a porta do hub é publicada |
+| `BIND_IP` | exigida pelo Compose | Endereço privado em que a porta do hub é publicada. O nome antigo `TAILSCALE_IP` é aceito quando ela não está definida |
 
 Coletor (`collector.js`):
 
@@ -448,15 +451,15 @@ Com a chave, alguém pode:
 - Em toda máquina com `ALLOW_RUN=1`, **rodar comandos com o seu usuário**, criando um agente ou mandando mensagem.
 - Registrar uma máquina falsa, ou se passar por uma sua e receber as tarefas destinadas a ela.
 
-**Desligar a chave** (`OFFICE_AUTH=off`) entrega tudo isso a qualquer coisa que alcance o hub: todo aparelho da VPN e todo usuário ou programa da máquina do hub. Em máquina única, toda conta local. Só faça se for isso mesmo que você quer.
+**Desligar a chave** (`OFFICE_AUTH=off`) entrega tudo isso a qualquer coisa que alcance o hub: todo aparelho da rede privada e todo usuário ou programa da máquina do hub. Em máquina única, toda conta local. Só faça se for isso mesmo que você quer.
 
 Além disso:
 
-- Em HTTP puro a chave trafega sem criptografia, a não ser que a VPN carregue o tráfego.
+- Em HTTP puro a chave trafega sem criptografia, a não ser que uma VPN carregue o tráfego.
 - Quem controla o hub, ou o endereço em `HUB`, pode ler conversas dos seus coletores e rodar agentes onde há `ALLOW_RUN=1`.
 - `AGENTS_ROOT` limita onde o agente começa, não o que ele alcança. Isto não é um sandbox.
 - Nunca exponha o escritório para a internet: nada de Funnel, proxy público, redirecionamento no roteador ou `0.0.0.0` no host.
-- Mantenha `ALLOW_RUN=0` onde não precisar e limite quem alcança o hub com as regras de acesso da VPN.
+- Mantenha `ALLOW_RUN=0` onde não precisar e limite quem alcança o hub com as regras de acesso da sua rede ou do firewall.
 
 O modelo de ameaças completo está no [SECURITY.md](SECURITY.md) (em inglês).
 
@@ -472,7 +475,7 @@ flowchart TD
     C -- não --> X["Fora da sala"]
     C -- sim --> D["Lê o fim e<br/>deduz a atividade"]
     D -. linha inválida .-> Y["Linha ignorada"]
-    D --> E["POST /api/collect<br/>com a chave,<br/>pela VPN"]
+    D --> E["POST /api/collect<br/>com a chave,<br/>pela rede privada"]
     E -. hub inacessível<br/>ou chave recusada .-> Z["Coletor tenta de novo"]
     E --> F["Hub junta<br/>máquinas, nomes<br/>e cargos"]
     F -. 15 s sem sinal .-> G["Máquina sai<br/>da sala"]
@@ -503,9 +506,9 @@ Em máquina única, o coletor roda dentro do servidor, sem requisição de rede 
 
 ## Solução de problemas
 
-**O nome `ts.net` não resolve.** O MagicDNS precisa estar ativo na tailnet e o aparelho precisa aceitá-lo: no Linux, `sudo tailscale set --accept-dns=true`; nos aplicativos, "Use Tailscale DNS". Confira `tailscale status`. Enquanto isso, o endereço `100.x.y.z` funciona em HTTP, se estiver no `ALLOWED_HOSTS`.
+**O nome do hub não resolve.** Os nomes dependem da sua rede: um recurso de DNS da VPN (como o MagicDNS do Tailscale), um registro DNS seu ou uma entrada no arquivo `hosts`. Enquanto isso, o endereço do hub funciona em HTTP, se estiver no `ALLOWED_HOSTS`.
 
-**A página fica só conectando e não abre.** Aquele aparelho não está na VPN, está com ela desligada ou uma regra de acesso o bloqueia. Não há comando no escritório que resolva: coloque o aparelho na rede.
+**A página fica só conectando e não abre.** Aquele aparelho não está na rede privada, está com a VPN desligada ou uma regra de acesso ou firewall o bloqueia. Não há comando no escritório que resolva: coloque o aparelho na rede.
 
 **Página em branco ou `403`.** O nome na barra de endereço não está no `ALLOWED_HOSTS`. Acrescente exatamente como foi digitado (com a porta, quando não for 80 nem 443) e rode `docker compose up -d`.
 

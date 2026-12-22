@@ -35,7 +35,7 @@ The target is a web page from another origin, open in your browser, trying to re
 
 - The page, the event stream, every `/api` route and the collector routes require the access key. Browsers exchange it for an `HttpOnly`, `SameSite=Strict` cookie (`Secure` over HTTPS); collectors send it in a header. Comparisons are timing-safe. After 20 wrong attempts from one address, that address is refused for up to 5 minutes. The key is generated with 192 bits of randomness and stored in `DATA_DIR/office.key` with mode `0600`.
 - Only the login page, `/healthz` and the `/entrar` installer are public. The installer and the files it serves are the published source and contain no key.
-- The server listens on `127.0.0.1` unless `HOST` says otherwise. The provided Compose file publishes the port only on the Tailscale address you set and on the host loopback.
+- The server listens on `127.0.0.1` unless `HOST` says otherwise. The provided Compose file publishes the port only on the private address you set (`BIND_IP`) and on the host loopback.
 - Requests whose `Host` is not `localhost`, `127.0.0.1` or listed in `HOST` or `ALLOWED_HOSTS` are refused, which counters DNS rebinding.
 - Browser routes that change something require `POST`, an `application/json` body, an `Origin` matching the office and a random token created at each start.
 - Reading a conversation or the output of a launched agent requires the token.
@@ -48,17 +48,17 @@ The target is a web page from another origin, open in your browser, trying to re
 
 - **Anyone holding the key.** There are no user accounts, roles or per-device revocation. Changing the key is the only way to cut access: delete `office.key` (or change `OFFICE_KEY`), restart the hub and give the new key to browsers and collectors.
 - **Running with `OFFICE_AUTH=off`.** Any program or device that can connect can obtain the token, read conversations, rename agents, launch or message them where allowed and register fake collectors.
-- **Plain HTTP.** The key and the cookie are sent unencrypted. Use Tailscale or `tailscale serve` (HTTPS).
-- **Weak keys of your own.** The attempt limit slows guessing but is kept in memory and counted per address. Connections from loopback, `10.x`, `172.16-31.x` and `192.168.x` addresses are treated as a local proxy, so a client there can vary `X-Forwarded-For` to get around the limit.
+- **Plain HTTP.** The key and the cookie are sent unencrypted. Use a VPN that encrypts the traffic, or HTTPS through a reverse proxy.
+- **Weak keys of your own.** The attempt limit slows guessing but is kept in memory and counted per address. Connections from loopback, `10.x`, `172.16-31.x` and `192.168.x` addresses are treated as a local proxy, so a client there can vary `X-Forwarded-For` to get around the limit. This includes clients of a VPN or LAN that uses those ranges.
 - **Impersonated collectors with the key.** `/api/collect` accepts any machine name from a key holder.
 - **A hostile hub.** A collector answers history requests from the hub at `HUB` and, with `ALLOW_RUN=1`, runs what it sends. It also receives the key. Protect that host and check the address.
-- **Other networks.** Traffic between machines relies on Tailscale for encryption and device identity.
-- **Exposure by you.** Tailscale Funnel, a public proxy, a router port forward or publishing on `0.0.0.0` hands the same power to strangers. Do not do it. `tailscale serve`, used for HTTPS, stays inside the tailnet.
+- **Other networks.** Encryption and device identity between machines come from your VPN. punk-office adds neither, and a plain LAN provides neither.
+- **Exposure by you.** A public tunnel (such as Tailscale Funnel), a public proxy, a router port forward or publishing on `0.0.0.0` hands the same power to strangers. Do not do it. A reverse proxy used for HTTPS must listen only on the private address.
 - **Other local users in single-machine mode.** A loopback port is reachable by every local account, which then only has the key between it and your sessions. Do not run punk-office on a multi-user host.
 - **Malicious browser extensions** or anything else able to act inside the office page.
 - **Prompt injection.** A launched agent reads files and web content that may carry instructions meant to mislead it.
 
-Narrow who can reach the hub with Tailscale access rules, and keep `ALLOW_RUN=0` wherever you do not need it.
+Narrow who can reach the hub with the access rules of your VPN or firewall, and keep `ALLOW_RUN=0` wherever you do not need it.
 
 ## Data
 

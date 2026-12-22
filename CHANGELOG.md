@@ -21,6 +21,7 @@ punk-office is not affiliated with Anthropic.
 
 ### Changed
 
+- The hub works with any VPN or private network. The Compose variable `TAILSCALE_IP` is now `BIND_IP`; the old name is still accepted, so existing `.env` files keep working.
 - The access key is on by default. When upgrading, give it to every collector and browser, or set `OFFICE_AUTH=off`.
 - Panels and information blocks have a brutalist style with more space between sections.
 - Claude processes stay running between messages and partial text is streamed to the page, so follow-up replies arrive much sooner. Calls speak sentence by sentence and ask for short spoken answers.
@@ -45,5 +46,5 @@ First public release.
 - Voice call with an agent, using the speech recognition and synthesis of the browser.
 - Multi-machine mode: a hub that gathers agents from several machines, each labelled with its origin, and a collector that runs on each of them.
 - Launching and messaging agents on a chosen machine, opt-in per collector.
-- Docker image and Compose file for the hub, published on a Tailscale address and the host loopback, with HTTPS through `tailscale serve`.
+- Docker image and Compose file for the hub, published on a private network address and the host loopback.
 - Collector service installers for macOS (launchd) and Linux (systemd).

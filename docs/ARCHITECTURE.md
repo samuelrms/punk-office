@@ -74,7 +74,7 @@ The hub keeps everything in memory except names, roles, model choices and remove
 
 Every request passes through `lib/auth.js` before anything else. Browsers exchange the key for a session cookie on the login page; collectors send it as a bearer token on the `/api/collect` routes. Only the login page, `/healthz` and `/entrar` are public.
 
-`/entrar` returns a shell script with the hub address filled in from the request. The script checks the key against `/auth`, downloads the collector and the service installers, whose list is derived from the imports of `collector.js`, and runs the installer for the platform. See the [README](../README.md#several-machines-over-a-vpn).
+`/entrar` returns a shell script with the hub address filled in from the request. The script checks the key against `/auth`, downloads the collector and the service installers, whose list is derived from the imports of `collector.js`, and runs the installer for the platform. See the [README](../README.md#several-machines-over-a-private-network).
 
 ## Launched agents and chat
 

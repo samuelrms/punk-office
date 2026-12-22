@@ -14,6 +14,22 @@ const BLACK = solid(0x0b0b0f, 0.5, 0.3)
 const STEEL = solid(0xc9ccd6, 0.25, 0.85)
 const DENIM = solid(0x2b2f47, 0.85)
 
+const PAPER = neon(0xf1e9da)
+const FILTER = neon(0xd9822b)
+const ASH = neon(0x8d8781)
+const EMBER = neon(0xff6a1f)
+const HOT = neon(0xffc24a)
+const HALO = new THREE.SpriteMaterial({ map: glow(0xff7a22, 1).map, color: 0xff7a22, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
+const DRAG = { lift: -1.15, turn: -0.15, spread: -0.9, bend: -1.25 }
+const HOLD = { lift: -0.3, bend: -1.15 }
+
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+const chain = new THREE.Quaternion()
+const lean = new THREE.Quaternion()
+const RIGHT_AXIS = new THREE.Vector3(1, 0, 0)
+const source = new THREE.Vector3()
+const ahead = new THREE.Vector3()
+
 const patches = new Map()
 function patch(color, variant) {
   const key = `${color}:${variant}`
@@ -171,16 +187,19 @@ export function createPunk(agent, seed) {
 
   const mug = pivot(arms[1].hand, 0, -0.12, 0.1)
   put(mug, geo.cylinder(0.09, 0.08, 0.2, 10), solid(color, 0.4, 0.4, 0.4), 0, 0, 0)
-  const cigarette = pivot(arms[1].hand, -0.05, -0.19, 0.05)
-  put(cigarette, geo.cylinder(0.022, 0.022, 0.26, 6), solid(0xe8e4da, 0.8), 0, 0, 0.1, Math.PI / 2)
-  const tip = put(cigarette, geo.sphere(0.038, 6, 6), neon(0xff6a1f), 0, 0, 0.24)
-  tip.userData.keep = true
-  const puffs = [0, 1, 2].map(() => {
-    const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(0xffffff, 1).map, color: 0x6a625c, transparent: true, depthWrite: false }))
-    puff.userData.keep = true
-    head.add(puff)
-    return puff
-  })
+  const cigarette = pivot(arms[1].hand, -0.05, -0.17, 0.05)
+  const tip = put(cigarette, geo.sphere(0.06, 8, 8), EMBER, 0, 0, 0.32)
+  const ember = new THREE.Sprite(HALO)
+  ember.position.set(0, 0, 0.33)
+  cigarette.add(ember)
+  for (const part of [
+    put(cigarette, geo.cylinder(0.042, 0.042, 0.13, 8), FILTER, 0, 0, -0.045, Math.PI / 2),
+    put(cigarette, geo.cylinder(0.038, 0.038, 0.26, 8), PAPER, 0, 0, 0.15, Math.PI / 2),
+    put(cigarette, geo.cylinder(0.039, 0.039, 0.035, 8), ASH, 0, 0, 0.285, Math.PI / 2),
+    tip,
+    ember,
+  ]) part.userData.keep = true
+  cigarette.visible = false
   const book = pivot(torso, 0, 0.36, 0.72)
   book.rotation.x = 0.7
   for (const side of [-0.19, 0.19]) put(book, geo.box(0.36, 0.46, 0.04), solid(0xe0d8ec, 0.9), side, 0, 0, 0, -side * 1.4)
@@ -196,7 +215,7 @@ export function createPunk(agent, seed) {
     put(group, geo.torus(0.72, 0.045, 6, 28), neon(SUB), 0, 0.05, 0, Math.PI / 2)
   }
 
-  return { group, body, hips, torso, head, legs, arms, mug, book, cigarette, phone, tip, puffs, scale: sub ? SUB_SCALE : 1 }
+  return { group, body, hips, torso, head, legs, arms, mug, book, cigarette, phone, tip, ember, smoking: false, wisp: 0, breath: 0, scale: sub ? SUB_SCALE : 1 }
 }
 
 const POSES = {
@@ -209,8 +228,30 @@ const POSES = {
   drink: { lean: -0.03, head: -0.05, shoulder: 0, elbow: -0.3, spread: 0.08 },
 }
 
-export function animate(person, time) {
-  const { hips, torso, head, legs, arms, mug, book, cigarette, tip, puffs, body, sit, walking, pose, seed, scale } = person
+function smoke(person, puffs, delta, dragging, exhaling) {
+  const { cigarette, tip, head, scale } = person
+  tip.getWorldPosition(source)
+  if (still.matches) {
+    for (let i = 0; i < 3; i++) puffs.mark(source.x + (i % 2) * 0.1, source.y + 0.22 + i * 0.36, source.z, (0.3 + i * 0.2) * scale, 0.7 - i * 0.18)
+    return
+  }
+  person.wisp += delta * (dragging ? 2 : 6)
+  if (person.wisp >= 1) {
+    person.wisp %= 1
+    puffs.emit(person, source, (Math.random() - 0.5) * 0.12, 0.8 + Math.random() * 0.25, (Math.random() - 0.5) * 0.12, 2.8, 0.16 * scale, 0.7 * scale, 0.6)
+  }
+  person.breath = exhaling ? person.breath + delta * 15 : 0
+  if (person.breath < 1) return
+  person.breath %= 1
+  head.updateWorldMatrix(true, false)
+  head.localToWorld(source.set(0, -0.19, 0.46))
+  head.localToWorld(ahead.set(0, -0.3, 1.46)).sub(source).normalize()
+  const push = 1.3 + Math.random() * 0.5
+  puffs.emit(person, source, ahead.x * push + (Math.random() - 0.5) * 0.25, ahead.y * push + 0.55, ahead.z * push + (Math.random() - 0.5) * 0.25, 2.4, 0.22 * scale, (1.05 + Math.random() * 0.4) * scale, 0.48)
+}
+
+export function animate(person, time, delta, puffs) {
+  const { hips, torso, head, legs, arms, mug, book, cigarette, tip, ember, body, sit, walking, pose, seed, scale } = person
   const rest = POSES[walking ? 'stand' : pose]
   const settled = !walking && (sit > 0.98 || pose === 'stand' || pose === 'drink' || pose === 'smoke')
   const active = walking ? POSES.stand : sit > 0 || pose === 'drink' || pose === 'smoke' ? rest : POSES.stand
@@ -227,14 +268,16 @@ export function animate(person, time) {
   })
   torso.rotation.x = mix(torso.rotation.x, active.lean * (sit || (settled ? 1 : 0)) + (walking ? 0.08 : 0))
   torso.scale.y = 1 + Math.sin(time * 2 + seed) * 0.012
-  head.rotation.x = mix(head.rotation.x, active.head + (settled && pose === 'type' ? Math.sin(time * 1.7 + seed) * 0.05 : 0))
-  head.rotation.y = mix(head.rotation.y, settled ? Math.sin(time * 0.45 + seed) * (pose === 'type' || pose === 'read' ? 0.18 : 0.6) : 0)
+  const smoking = pose === 'smoke' && !walking && !person.path.length && !person.onCall && person.group.visible
+  const breath = (time + (seed % 11)) % 7
+  const dragging = smoking && !still.matches && breath < 1.8
+  const exhaling = smoking && !still.matches && breath > 2.3 && breath < 3.3
+
+  head.rotation.x = mix(head.rotation.x, active.head + (settled && pose === 'type' ? Math.sin(time * 1.7 + seed) * 0.05 : 0) - (exhaling ? 0.28 : 0))
+  head.rotation.y = mix(head.rotation.y, settled && !dragging && !(smoking && still.matches) ? Math.sin(time * 0.45 + seed) * (pose === 'type' || pose === 'read' ? 0.18 : 0.6) : 0)
 
   const typing = settled && pose === 'type'
   const sipping = settled && pose === 'drink' && (time + seed % 7) % 6 < 1.6
-  const smoking = pose === 'smoke' && !walking
-  const breath = (time + (seed % 11)) % 7
-  const dragging = smoking && breath < 1.8
   arms.forEach(({ shoulder, elbow, fingers }, i) => {
     const swing = i ? stride : -stride
     let lift = active.shoulder + swing * 0.55
@@ -245,25 +288,33 @@ export function animate(person, time) {
       bend = -1.1
     }
     if (pose === 'drink' && !walking && i) [lift, bend] = sipping ? [-0.75, -1.7] : [-0.15, -1.3]
-    if (smoking && i) [lift, bend] = dragging ? [-0.75, -1.85] : [-0.2, -0.9]
+    let turn = 0
+    let spread = (i ? 1 : -1) * active.spread
+    if (smoking && i) {
+      if (dragging) ({ lift, turn, spread, bend } = DRAG)
+      else ({ lift, bend } = HOLD)
+    }
     const phoning = person.onCall && !walking && i
     if (phoning) [lift, bend] = [-0.75, -1.95]
     shoulder.rotation.x = mix(shoulder.rotation.x, lift)
-    shoulder.rotation.z = phoning ? -0.12 : (i ? 1 : -1) * active.spread
+    shoulder.rotation.y = mix(shoulder.rotation.y, turn)
+    shoulder.rotation.z = phoning ? -0.12 : mix(shoulder.rotation.z, spread)
     elbow.rotation.x = mix(elbow.rotation.x, bend)
     fingers.forEach((finger, f) => (finger.rotation.x = typing ? -0.5 - Math.max(0, Math.sin(time * 21 + f * 2.1 + i * 3 + seed)) * 0.6 : 0))
   })
   person.phone.visible = Boolean(person.onCall) && !walking
-  cigarette.visible = smoking && !person.onCall
-  tip.scale.setScalar(dragging ? 1.6 : 0.9)
-  puffs.forEach((puff, i) => {
-    const age = breath - 2 - i * 0.35
-    puff.visible = smoking && age > 0 && age < 2
-    if (!puff.visible) return
-    puff.position.set(Math.sin(age * 2 + i) * 0.12, -0.15 + age * 0.55, 0.5 + age * 0.4)
-    puff.scale.setScalar(0.25 + age * 0.55)
-    puff.material.opacity = 0.55 * (1 - age / 2)
-  })
+  person.smoking = smoking
+  cigarette.visible = smoking
+  if (smoking) {
+    const { shoulder, elbow } = arms[1]
+    chain.copy(shoulder.quaternion).multiply(elbow.quaternion).invert()
+    cigarette.quaternion.copy(chain).multiply(lean.setFromAxisAngle(RIGHT_AXIS, dragging ? 0.12 : -0.35))
+    const heat = dragging ? 1 : 0.35 + Math.sin(time * 5 + seed) * 0.08
+    tip.material = heat > 0.8 ? HOT : EMBER
+    tip.scale.setScalar(0.9 + heat * 0.4)
+    ember.scale.setScalar(0.18 + heat * 0.34)
+    smoke(person, puffs, delta, dragging, exhaling)
+  }
   mug.visible = pose === 'drink' && !walking && !person.onCall
   book.visible = pose === 'read' && sit > 0.9
 }

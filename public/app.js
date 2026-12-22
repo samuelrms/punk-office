@@ -377,6 +377,7 @@ function update(next) {
   const alive = new Set(agents.map(agent => agent.id))
   for (const [id, person] of people) {
     if (alive.has(id)) continue
+    person.smoking = false
     person.group.removeFromParent()
     person.element.remove()
     people.delete(id)
@@ -506,7 +507,7 @@ renderer.setAnimationLoop(stamp => {
       takeOutside(person, outside)
     }
     person.pose = person.seat.pose
-    animate(person, time)
+    animate(person, time, delta, yard.puffs)
     if (person.group.visible && !person.walking && !person.path.length && person.sit > 0.6) busy.add(`${person.room}:${person.slot % SEATS[person.room].length}`)
     person.label.position.y = labelHeight(person.agent, person.sit) + (person.slot % 2) * 0.7
   }

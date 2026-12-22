@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { YARD, GATE_Z } from './nav.js'
 import { geo, solid, glow, put, random } from './kit.js'
 import { asphaltTexture, scrawlTexture } from './art.js'
+import { createSmoke } from './smoke.js'
 
 const FLAMES = [0xff3b0a, 0xff6a00, 0xff9a1f, 0xffd24a]
 const SPARKS = 70
@@ -69,9 +70,13 @@ export function buildYard() {
   const painted = new THREE.MeshStandardMaterial({ map: scrawlTexture('FUMÓDROMO', 0xe8e0d0, 0), transparent: true, depthWrite: false, roughness: 1 })
   put(scene, geo.plane(5.2, 1.3), painted, x, -0.04, z + 5, -Math.PI / 2)
 
+  const puffs = createSmoke(fire.position)
+  scene.add(puffs.mesh)
+
   let life = 0
   return {
     scene,
+    puffs,
     animate(delta, time) {
       life += delta
       const flicker = Math.sin(life * 11) * 0.09 + Math.sin(life * 23.7) * 0.06 + Math.random() * 0.08
@@ -97,6 +102,7 @@ export function buildYard() {
         puff.scale.setScalar(0.7 + age * 2.3)
         puff.material.opacity = 0.42 * Math.sin(age * Math.PI)
       })
+      puffs.update(delta, 0.95 + flicker)
     },
   }
 }

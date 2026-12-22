@@ -33,7 +33,7 @@ function lamp(parent, x, z, color) {
   floorGlow(parent, x + 0.2, z + 0.1, 1.2, 0.85, color, 0.3, 1.02)
 }
 
-export function desk(parent, x, z, key, index, color) {
+export function desk(parent, x, z, key, index, color, light) {
   const item = group(parent, x, z)
   put(item, geo.box(2.1, 0.09, 0.9), TOP, 0, 0.95, 0)
   put(item, geo.box(2.1, 0.03, 0.03), neon(color), 0, 0.95, 0.455)
@@ -66,7 +66,7 @@ export function desk(parent, x, z, key, index, color) {
     put(item, geo.cylinder(0.07, 0.07, 0.3, 10), solid(GREEN, 0.3, 0.7, 0.2), 0.8, 1.14, 0.15)
     put(item, geo.cylinder(0.07, 0.07, 0.3, 10), solid(PINK, 0.3, 0.7, 0.2), 0.93, 1.06, 0.3, Math.PI / 2, 0, 0.6)
   }
-  if (index % 2 === 0) lamp(item, -0.88, -0.2, index % 4 ? CYAN : YELLOW)
+  if (index % 2 === 0) lamp(item, -0.88, -0.2, light)
 }
 
 export function chair(parent, x, z, face, color) {

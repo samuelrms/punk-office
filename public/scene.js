@@ -2,10 +2,15 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { ROOMS, SEATS, FURNITURE, WALLS, CORRIDORS, HALF, LANE, DOOR, GATE_Z } from './nav.js'
 import { PINK, GREEN, CYAN, PURPLE, YELLOW, NEONS, geo, solid, neon, glow, decal, put } from './kit.js'
-import { floorTexture, asphaltTexture, brickTexture, signTexture, scrawlTexture, posterTextures, screenTexture } from './art.js'
+import { floorTexture, asphaltTexture, brickTexture, signTexture, scrawlTexture, posterTextures } from './art.js'
 import * as props from './props.js'
+import { low, createHalos, createSprites, furnitureShadows, characterShadows } from './light.js'
+import { createScreens, SCREEN_GLOW } from './screens.js'
+import { AMBIENCE, createAmbience } from './rooms.js'
 
-const SCREEN_KIND = { coding: 'code', running: 'terminal', thinking: 'code', external: 'chart', reading: 'doc' }
+const SCREEN_KIND = { coding: 'code', running: 'terminal', thinking: 'thinking', external: 'external' }
+
+const CORNER_LIGHTS = [[-LANE, -LANE, PINK], [LANE, -LANE, GREEN], [-LANE, LANE, CYAN], [LANE, LANE, PURPLE]]
 
 function lights(scene) {
   scene.background = new THREE.Color(0x040406)
@@ -17,18 +22,23 @@ function lights(scene) {
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, far: 90 })
+  sun.shadow.autoUpdate = false
+  sun.shadow.needsUpdate = true
   scene.add(sun)
-  for (const [x, z, color] of [[-LANE, -LANE, PINK], [LANE, -LANE, GREEN], [-LANE, LANE, CYAN], [LANE, LANE, PURPLE]]) {
+  for (const [x, z, color] of low ? [] : CORNER_LIGHTS) {
     const light = new THREE.PointLight(color, 55, 19, 1.8)
     light.position.set(x, 3.5, z)
     scene.add(light)
   }
-  for (const room of Object.values(ROOMS)) {
-    const tint = new THREE.Color(0xffe2c4).lerp(new THREE.Color(room.color), 0.25)
-    const lamp = new THREE.PointLight(tint, 260, 12.5, 1.5)
-    lamp.position.set(room.x, 4.6, room.z)
-    scene.add(lamp)
+  const lamps = {}
+  for (const [key, room] of Object.entries(ROOMS)) {
+    const look = AMBIENCE[key]
+    const light = new THREE.PointLight(look.color, look.power, 12.5, 1.5)
+    light.position.set(room.x, look.height, room.z)
+    scene.add(light)
+    lamps[key] = { light, look }
   }
+  return lamps
 }
 
 function bake(scene, source) {
@@ -146,14 +156,90 @@ function decorate(statics) {
   })
 }
 
-export function buildWorld(scene) {
-  lights(scene)
-  const statics = new THREE.Group()
-  const live = {}
-  for (const kind of ['code', 'terminal', 'doc', 'chart']) {
-    const screen = screenTexture(kind)
-    live[kind] = { ...screen, material: new THREE.MeshBasicMaterial({ map: screen.texture, fog: false }) }
+function neonGlow(halos, statics) {
+  for (const wall of WALLS) {
+    const room = ROOMS[wall.key]
+    const flat = wall.w > wall.d
+    const along = flat ? wall.w : wall.d
+    const u = flat ? [along / 2, 0, 0] : [0, 0, along / 2]
+    if (wall.side === 's' || wall.side === 'e') {
+      halos.wall([wall.x, 0.53, wall.z], u, flat ? [0, 0, 0.45] : [0.45, 0, 0], room.color, 0.45)
+      continue
+    }
+    const x = wall.x + (flat ? 0 : 0.17)
+    const z = wall.z + (flat ? 0.17 : 0)
+    halos.wall([x, 2.08, z], u, [0, 0.55, 0], room.color, 0.6)
+    for (let t = -along / 2 + 1.4; t < along / 2; t += 2.8) halos.mirror(x + (flat ? t : 0.5), z + (flat ? 0.5 : t), 0.5, 0.7, 1.5, room.color, 0.16)
   }
+  for (const room of Object.values(ROOMS)) {
+    halos.point([room.x, 3.5, room.z - HALF], 4.6, 1.5, room.color, 0.2)
+    halos.mirror(room.x, room.z - HALF + 1.2, 1.2, 2.6, 2, room.color, 0.2)
+    const gateX = room.x + (room.door === 'e' ? HALF : room.door === 'w' ? -HALF : 0)
+    const gateZ = room.z + (room.door === 's' ? HALF : 0)
+    for (const offset of [-DOOR / 2, DOOR / 2]) {
+      const x = gateX + (room.door === 's' ? offset : 0)
+      const z = gateZ + (room.door === 's' ? 0 : offset)
+      halos.point([x, 1.42, z], 0.65, 0.65, room.color, 0.55)
+      halos.mirror(x, z, 1.42, 0.28, 1.3, room.color, 0.55)
+    }
+  }
+  for (const x of [-REACH_EDGE, REACH_EDGE]) {
+    for (let z = -20; z <= 20; z += 2.5) {
+      const color = z % 5 ? PINK : CYAN
+      halos.point([x, 1.45, z], 0.55, 0.55, color, 0.6)
+      halos.mirror(x, z, 1.45, 0.22, 1.1, color, 0.4)
+    }
+  }
+  for (const side of [-1, 1]) {
+    halos.wall([side * 12.15, 1.34, GATE_Z - 0.19], [10.85, 0, 0], [0, 0.35, 0], 0xff2bd6, 0.35)
+    for (let x = 4; x < 22; x += 4.5) halos.mirror(side * x, GATE_Z - 0.6, 0.3, 1.1, 1.4, PINK, 0.2)
+  }
+  halos.point([0, 3.25, GATE_Z - 0.2], 2.2, 0.9, GREEN, 0.35)
+  halos.mirror(0, GATE_Z - 1, 1.6, 1.1, 2.4, GREEN, 0.3)
+  halos.point([0, 4.4, 11.2], 5.5, 1.7, PINK, 0.22)
+  CORNER_LIGHTS.forEach(([x, z, color]) => {
+    halos.mirror(x, z, 0, 2, 3.2, color, 0.3)
+    if (low) props.floorGlow(statics, x, z, 9, 9, color, 0.14)
+  })
+}
+
+function deskGlow(halos, key, seat, slot) {
+  const { x, z } = seat.desk
+  const color = ROOMS[key].color
+  halos.mirror(x, z + 0.55, 0.3, 0.9, 0.7, color, 0.14)
+  if (slot % 2) return
+  halos.point([x - 0.69, 1.68, z - 0.2], 0.5, 0.5, AMBIENCE[key].color, 0.6)
+}
+
+function footprints() {
+  const boxes = []
+  for (const [key, items] of Object.entries(FURNITURE)) {
+    const room = ROOMS[key]
+    for (const item of items) {
+      if (item.kind === 'wallscreen' || item.kind === 'board') continue
+      if (item.kind === 'table') boxes.push({ x: item.x, z: item.z, w: item.r * 1.8, d: item.r * 1.8 })
+      else if (item.kind === 'chair') boxes.push({ x: item.x, z: item.z, w: 0.8, d: 0.8 })
+      else if (item.kind === 'sofa') boxes.push({ x: item.x, z: item.z, w: item.w, d: 1.25 })
+      else boxes.push({ x: item.x, z: item.z + 0.05, w: item.w + 0.15, d: item.d + 0.45 })
+    }
+    if (room.kind === 'work') boxes.push({ x: room.x + 4.85, z: room.z - 2.4, w: 0.8, d: 0.8 })
+  }
+  const { waiting, idle } = ROOMS
+  for (const [x, z, w, d] of [
+    [waiting.x - 4.6, waiting.z - 4.5, 0.8, 0.8], [waiting.x - 4.6, waiting.z + 4.5, 0.8, 0.8], [idle.x - 4.6, idle.z - 4.5, 0.8, 0.8],
+    [idle.x + 4.5, idle.z - 4.7, 1.3, 1], [idle.x + 4.6, idle.z + 3.9, 1.1, 1.2],
+  ]) boxes.push({ x, z, w, d })
+  boxes.push({ x: 0, z: 14.5, w: 9.7, d: 8.7, y: -0.03 })
+  return boxes
+}
+
+export function buildWorld(scene) {
+  const lamps = lights(scene)
+  const statics = new THREE.Group()
+  const monitors = createScreens()
+  const wallChart = monitors.get('network')
+  const cabinet = monitors.get('arcade')
+  const halos = createHalos()
   const off = solid(0x14131c, 0.15, 0.8)
   const leds = [0x39ff14, 0xff6a00, 0x00e5ff].map(color => new THREE.MeshBasicMaterial({ color }))
   const screens = []
@@ -162,6 +248,8 @@ export function buildWorld(scene) {
   ground(statics)
   walls(statics)
   decorate(statics)
+  neonGlow(halos, statics)
+  furnitureShadows(scene, footprints())
 
   Object.entries(ROOMS).forEach(([key, room], index) => {
     const floor = put(scene, geo.box(11, 0.2, 11), new THREE.MeshStandardMaterial({ map: floorTexture(key, room.color, index * 97 + 13), roughness: 0.75, metalness: 0.15 }), room.x, -0.1, room.z)
@@ -184,20 +272,29 @@ export function buildWorld(scene) {
         const wide = item.kind === 'wallscreen'
         const width = wide ? item.w : item.w - 0.6
         put(statics, geo.box(width + 0.25, 1.75, 0.1), solid(0x08080c, 0.5, 0.4), item.x, 1.4, item.z - 0.02)
-        const look = wide ? live.chart.material : decal(scrawlTexture(key === 'coding' ? 'if (bug) chora()' : 'E SE...?', key === 'coding' ? GREEN : YELLOW))
+        const look = wide ? wallChart.material : decal(scrawlTexture(key === 'coding' ? 'if (bug) chora()' : 'E SE...?', key === 'coding' ? GREEN : YELLOW))
         put(scene, geo.plane(width, wide ? 1.55 : 1.4), look, item.x, 1.4, item.z + 0.06)
+        if (wide) halos.point([item.x, 1.4, item.z + 0.1], width * 0.75, 1.7, SCREEN_GLOW.network, 0.25)
       }
     })
 
     SEATS[key].forEach((seat, slot) => {
       if (!seat.desk) return
-      props.desk(statics, seat.desk.x, seat.desk.z, key, slot, room.color)
+      props.desk(statics, seat.desk.x, seat.desk.z, key, slot, room.color, AMBIENCE[key].color)
       const kind = SCREEN_KIND[key]
       let panel = null
-      if (key !== 'reading') panel = put(scene, geo.plane(1, 0.6), off, seat.desk.x, 1.57, seat.desk.z - 0.24)
-      const aura = put(scene, geo.plane(2.4, 2), glow(key === 'reading' ? 0xffd27a : key === 'running' ? GREEN : CYAN, 0.42), seat.desk.x, 1.06, seat.desk.z + 0.2, -Math.PI / 2)
-      aura.visible = false
-      screens.push({ id: `${key}:${slot}`, panel, aura, on: live[kind].material })
+      if (kind) panel = put(scene, geo.plane(1, 0.6), off, seat.desk.x, 1.57, seat.desk.z - 0.24)
+      if (panel) panel.castShadow = false
+      deskGlow(halos, key, seat, slot)
+      screens.push({
+        id: `${key}:${slot}`,
+        panel,
+        kind,
+        variant: slot % 2,
+        glow: kind ? SCREEN_GLOW[kind] : 0xffd27a,
+        at: [seat.desk.x, kind ? 1.57 : 1.2, seat.desk.z - 0.2],
+        desk: [seat.desk.x, 1.065, seat.desk.z + 0.2],
+      })
     })
   })
 
@@ -226,7 +323,8 @@ export function buildWorld(scene) {
   props.coffeeMachine(statics, idle.x - 1.4, idle.z - 4.8)
   for (let i = 0; i < 6; i++) put(statics, geo.cylinder(0.1, 0.1, 0.34, 8), solid(NEONS[i % 4], 0.3, 0.7, 0.3), idle.x + 0.1 + i * 0.28, 1.32, idle.z - 4.7)
   props.fridge(statics, idle.x + 4.5, idle.z - 4.7)
-  props.arcade(statics, idle.x + 4.6, idle.z + 3.9, -Math.PI / 2 - 0.3, live.chart.material)
+  props.arcade(statics, idle.x + 4.6, idle.z + 3.9, -Math.PI / 2 - 0.3, cabinet.material)
+  halos.point([idle.x + 4.3, 1.45, idle.z + 3.8], 1.1, 1, SCREEN_GLOW.arcade, 0.35)
   props.cactus(statics, idle.x - 4.6, idle.z - 4.5)
   for (const key of ['reading', 'coding', 'thinking', 'external', 'running', 'meeting']) {
     props.cactus(statics, ROOMS[key].x + 4.85, ROOMS[key].z - 2.4)
@@ -235,16 +333,33 @@ export function buildWorld(scene) {
   put(statics, geo.plane(8.6, 2.15), decal(scrawlTexture('NO FUTURE, SÓ DEPLOY', GREEN)), 0, 0.28, 17, -Math.PI / 2)
   put(statics, geo.plane(8, 2), decal(signTexture('OFICINA DO CAOS', PINK, 3)), 0, 4.4, 11.2)
 
+  const ambience = createAmbience(scene, statics, lamps, monitors)
   bake(scene, statics)
+  halos.build(scene)
+  ambience.start()
+  const screenHalos = createSprites(scene, screens.map(screen => ({ at: screen.at, size: screen.kind ? [1.15, 0.8] : [0.8, 0.6] })))
+  const auras = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.4, 2).rotateX(-Math.PI / 2), glow(0xffffff, 0.42), screens.length)
+  const place = new THREE.Matrix4()
+  const tone = new THREE.Color()
+  screens.forEach((screen, i) => {
+    auras.setMatrixAt(i, place.makeTranslation(...screen.desk))
+    auras.setColorAt(i, tone.setHex(0x000000))
+  })
+  auras.frustumCulled = false
+  scene.add(auras)
+  const shade = characterShadows(scene)
 
   let clock = 0
   return {
+    shade,
     animate(delta, time, busy, zoom, focused) {
       for (const [key, sign] of signs) sign.opacity = zoom > 1.7 && key !== focused ? 0.22 : 1
       clock += delta
+      wallChart.used = cabinet.used = true
+      ambience.animate(time, busy)
+      monitors.tick(delta)
       if (clock > 0.16) {
         clock = 0
-        Object.values(live).forEach(screen => screen.tick())
         leds.forEach((led, i) => led.color.setHex(Math.random() > 0.35 ? [0x39ff14, 0xff6a00, 0x00e5ff][i] : 0x16161c))
       }
       hologram.rotation.set(time * 0.3, time * 0.6, 0)
@@ -252,11 +367,23 @@ export function buildWorld(scene) {
       const flash = Math.sin(time * 4) > 0
       beacon.material.color.setHex(flash ? waiting.color : 0x3a0a12)
       flare.visible = flash
-      for (const screen of screens) {
+      screens.forEach((screen, i) => {
         const on = busy.has(screen.id)
-        screen.aura.visible = on
-        if (screen.panel) screen.panel.material = on ? screen.on : off
-      }
+        screenHalos.tint(i, on ? screen.glow : 0x000000, 0.34)
+        if (screen.on !== on) {
+          screen.on = on
+          auras.setColorAt(i, tone.setHex(on ? screen.glow : 0x000000))
+          auras.instanceColor.needsUpdate = true
+        }
+        if (!screen.panel) return
+        if (!on) {
+          screen.panel.material = off
+          return
+        }
+        const monitor = monitors.get(screen.kind, screen.variant)
+        monitor.used = true
+        screen.panel.material = monitor.material
+      })
     },
   }
 }

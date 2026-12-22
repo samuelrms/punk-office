@@ -512,6 +512,7 @@ renderer.setAnimationLoop(stamp => {
     person.label.position.y = labelHeight(person.agent, person.sit) + (person.slot % 2) * 0.7
   }
   world.animate(delta, time, busy, camera.zoom, focus.key)
+  world.shade(people.values(), yard.scene)
   focus.animate(delta)
   controls.update()
   yard.animate(delta, time)

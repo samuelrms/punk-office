@@ -115,7 +115,7 @@ async function page() {
   html = replace(html, '<meta name="robots" content="noindex, nofollow">\n', '')
   html = replace(html, '>conectando…<', '>● demo<')
   html = replace(html, '</body>', [
-    '<aside class="demo-banner" aria-label="Demonstração">',
+    '<aside class="demo-banner" id="demo-banner" aria-label="Demonstração">',
     '<strong>DEMO</strong>',
     '<span>Máquinas e agentes inventados, sem servidor.</span>',
     '<button type="button" class="demo-live">Entrar na sala ao vivo</button>',

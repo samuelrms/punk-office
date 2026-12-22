@@ -33,6 +33,7 @@ Todos os nomes, máquinas e projetos das imagens são inventados.
 
 ## O que tem
 
+- **Salas vivas.** Cada sala tem luz, objetos e som próprios, os personagens se mexem conforme o que estão fazendo e às vezes chove no quintal. O som começa desligado.
 - **Escritório 3D punk no navegador.** Salas acesas em uma cena noturna, feito com Three.js. Sem CDN e sem etapa de build.
 - **Salas por atividade.** O personagem caminha até a sala do que o agente está fazendo agora.
 - **Fumódromo.** Depois de 5 minutos parado, o personagem sai da copa e vai fumar lá fora.

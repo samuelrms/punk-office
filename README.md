@@ -33,6 +33,7 @@ All names, machines and projects in the screenshots are made up. The interface i
 
 ## What you get
 
+- **Living rooms.** Every room has its own light, props and sound, characters move according to what they are doing, and it sometimes rains in the yard. Sound starts muted.
 - **A 3D punk office in the browser.** Lit rooms inside a night scene, built with Three.js. No CDN, no build step.
 - **Rooms by activity.** Characters walk to the room that matches what the agent is doing right now.
 - **Smoking area.** After 5 quiet minutes a character leaves the break room and goes outside for a smoke.

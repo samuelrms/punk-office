@@ -11,7 +11,7 @@ const SCREEN_UP = new THREE.Vector3().crossVectors(BACK, RIGHT)
 const DURATION = 0.7
 const MARGIN = 12
 const MIN_FREE = 120
-const HUD = ['office-top', 'office-counts', 'office-dock', 'office-log', 'panel', 'office-chat', 'ui-dialog']
+const HUD = ['office-top', 'office-counts', 'office-dock', 'office-log', 'panel', 'office-chat', 'ui-dialog', 'demo-banner']
 
 const at = (x, y, z) => new THREE.Vector3(x, y, z)
 

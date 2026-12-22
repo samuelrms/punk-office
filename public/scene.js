@@ -4,6 +4,7 @@ import { ROOMS, SEATS, FURNITURE, WALLS, CORRIDORS, HALF, LANE, DOOR, GATE_Z } f
 import { PINK, GREEN, CYAN, PURPLE, YELLOW, NEONS, geo, solid, neon, glow, decal, put } from './kit.js'
 import { floorTexture, asphaltTexture, brickTexture, signTexture, scrawlTexture, posterTextures, screenTexture } from './art.js'
 import * as props from './props.js'
+import { createChairs } from './chairs.js'
 
 const SCREEN_KIND = { coding: 'code', running: 'terminal', thinking: 'code', external: 'chart', reading: 'doc' }
 
@@ -158,6 +159,7 @@ export function buildWorld(scene) {
   const leds = [0x39ff14, 0xff6a00, 0x00e5ff].map(color => new THREE.MeshBasicMaterial({ color }))
   const screens = []
   const signs = []
+  const chairs = createChairs(scene)
 
   ground(statics)
   walls(statics)
@@ -175,7 +177,7 @@ export function buildWorld(scene) {
     scene.add(sign)
 
     FURNITURE[key].forEach((item, i) => {
-      if (item.kind === 'chair') props.chair(statics, item.x, item.z, item.face, room.color)
+      if (item.kind === 'chair') chairs.add(`${key}:${i}`, item.x, item.z, item.face, room.color)
       if (item.kind === 'sofa') props.sofa(statics, item.x, item.z, item.w - 0.4, item.face, room.color)
       if (item.kind === 'shelf') props.shelf(statics, item.x, item.z, item.w, i * 53 + 5)
       if (item.kind === 'rack') props.rack(statics, item.x, item.z, leds, i * 71 + 9)
@@ -236,9 +238,11 @@ export function buildWorld(scene) {
   put(statics, geo.plane(8, 2), decal(signTexture('OFICINA DO CAOS', PINK, 3)), 0, 4.4, 11.2)
 
   bake(scene, statics)
+  chairs.build()
 
   let clock = 0
   return {
+    chairs,
     animate(delta, time, busy, zoom, focused) {
       for (const [key, sign] of signs) sign.opacity = zoom > 1.7 && key !== focused ? 0.22 : 1
       clock += delta

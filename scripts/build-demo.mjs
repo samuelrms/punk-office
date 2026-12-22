@@ -14,6 +14,40 @@ const VENDOR = {
   'mermaid.js': 'node_modules/mermaid/dist/mermaid.min.js',
 }
 
+const TITLE = 'punk-office: escritório virtual 3D para agentes Claude Code (demo)'
+const SUMMARY = 'Demo do punk-office: veja sessões do Claude Code de várias máquinas como personagens em um escritório 3D punk. Open source e self-hosted.'
+const HOME = `https://${DOMAIN}/`
+const DATA = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'punk-office',
+  description: SUMMARY,
+  url: HOME,
+  image: `${HOME}og.png`,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Linux, macOS',
+  inLanguage: 'pt-BR',
+  isAccessibleForFree: true,
+  license: 'https://opensource.org/license/mit',
+  codeRepository: REPOSITORY,
+  author: { '@type': 'Person', name: 'Samuel Ramos', url: 'https://github.com/samuelrms' },
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+}
+const SEO = [
+  `<meta name="description" content="${SUMMARY}">`,
+  `<link rel="canonical" href="${HOME}">`,
+  '<meta name="robots" content="index, follow, max-image-preview:large">',
+  '<meta property="og:type" content="website">',
+  '<meta property="og:site_name" content="punk-office">',
+  '<meta property="og:locale" content="pt_BR">',
+  `<meta property="og:title" content="${TITLE}">`,
+  `<meta property="og:description" content="${SUMMARY}">`,
+  `<meta property="og:url" content="${HOME}">`,
+  `<meta property="og:image" content="${HOME}og.png">`,
+  '<meta name="twitter:card" content="summary_large_image">',
+  `<script type="application/ld+json">${JSON.stringify(DATA)}</script>`,
+]
+
 async function copy(from, to) {
   await fs.mkdir(path.dirname(to), { recursive: true })
   await fs.copyFile(from, to)
@@ -53,10 +87,12 @@ async function page() {
   html = replace(html, '<meta charset="utf-8">', [
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">`,
+    ...SEO,
     '<link rel="stylesheet" href="/demo/demo.css">',
     '<script src="/demo/demo.js"></script>',
   ].join('\n'))
-  html = replace(html, '<title>Escritório</title>', '<title>punk-office · demo</title>')
+  html = replace(html, '<title>Escritório</title>', `<title>${TITLE}</title>`)
+  html = replace(html, '<meta name="robots" content="noindex, nofollow">\n', '')
   html = replace(html, '>conectando…<', '>● demo<')
   html = replace(html, '</body>', [
     '<aside class="demo-banner" aria-label="Demonstração">',
@@ -64,6 +100,7 @@ async function page() {
     '<span>Máquinas e agentes inventados, sem servidor.</span>',
     '<button type="button" class="demo-live">Entrar na sala ao vivo</button>',
     `<a href="${REPOSITORY}" target="_blank" rel="noopener noreferrer">GitHub</a>`,
+    '<a href="/about/">Sobre</a>',
     '</aside>',
     '</body>',
   ].join('\n'))
@@ -76,5 +113,7 @@ await fs.cp(path.join(ROOT, 'demo'), path.join(OUT, 'demo'), { recursive: true, 
 for (const [name, from] of Object.entries(VENDOR)) await copy(path.join(ROOT, from), path.join(OUT, 'vendor', name))
 await copyThree()
 await page()
+await fs.cp(path.join(ROOT, 'site'), OUT, { recursive: true, filter: source => !path.basename(source).startsWith('.') })
+await copy(path.join(ROOT, 'docs/screenshots/office.png'), path.join(OUT, 'og.png'))
 await fs.writeFile(path.join(OUT, 'CNAME'), `${DOMAIN}\n`)
 console.log(`Demo built in ${path.relative(ROOT, OUT)}`)

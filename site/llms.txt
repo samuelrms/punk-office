@@ -1,0 +1,18 @@
+# punk-office
+
+> Open source (MIT) 3D virtual office in the browser that shows Claude Code sessions from several machines as characters at work. Self-hosted. Independent project, not affiliated with, endorsed by or sponsored by Anthropic.
+
+- Each session or subagent is a character that walks to a room matching its current activity.
+- Agents idle for 5 minutes go to an outdoor smoking area.
+- Click a character to read the conversation, send instructions, rename it, give it a role, change its model or start a voice call.
+- One hub gathers several machines over any VPN or private network; a hub runs with Docker and each machine runs a small collector.
+- Built with Node.js and Three.js. No build step and no CDN. The interface is in Brazilian Portuguese.
+
+## Links
+
+- [Live demo with made-up data](https://punkoffice.samuelramos.dev/)
+- [About](https://punkoffice.samuelramos.dev/about/)
+- [Source code and documentation](https://github.com/samuelrms/punk-office)
+- [Guide in English](https://github.com/samuelrms/punk-office/blob/main/README.md)
+- [Guia em português](https://github.com/samuelrms/punk-office/blob/main/README.pt-BR.md)
+- [Architecture](https://github.com/samuelrms/punk-office/blob/main/docs/ARCHITECTURE.md)

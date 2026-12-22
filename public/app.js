@@ -135,8 +135,20 @@ addEventListener('keydown', event => {
     else focus.exit()
   }
   if (event.key.toLowerCase() === 'h' && !event.metaKey && !event.ctrlKey) home()
+  if (event.key.toLowerCase() === 'm' && !event.metaKey && !event.ctrlKey) columnToggle.click()
 })
 document.getElementById('office-home').addEventListener('click', home)
+const column = document.querySelector('.office-column')
+const columnToggle = document.getElementById('office-toggle')
+function collapseColumn(collapsed) {
+  column.classList.toggle('is-collapsed', collapsed)
+  columnToggle.setAttribute('aria-expanded', String(!collapsed))
+  columnToggle.title = collapsed ? 'Abrir menu (M)' : 'Recolher menu (M)'
+  columnToggle.textContent = collapsed ? '▾' : '▴'
+  localStorage.setItem('office-collapsed', collapsed ? '1' : '')
+}
+collapseColumn(localStorage.getItem('office-collapsed') === '1')
+columnToggle.addEventListener('click', () => collapseColumn(!column.classList.contains('is-collapsed')))
 
 const groups = new Map()
 

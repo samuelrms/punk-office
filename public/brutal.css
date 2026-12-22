@@ -94,6 +94,8 @@ html body #office-top { display: flex; align-items: center; gap: var(--office-2)
 html body #office-top b { font-size: 19px; line-height: 1.2; color: var(--office-pink); margin: 0; }
 html body #office-top::after { content: ""; flex: none; width: 30px; height: 30px; margin: -5px 0; background: var(--office-flower) center / contain no-repeat; }
 html body #status { margin-left: auto; font: 800 10px/16px system-ui, sans-serif; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; color: var(--office-muted); }
+html body #office-top #office-toggle { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; font-size: 13px; line-height: 1; }
+@media (max-width: 760px), (max-height: 500px) and (max-width: 1000px) { html body #office-top #office-toggle { display: none; } }
 
 html body #office-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--office-1) var(--office-2); }
 html body #office-counts:empty { display: none !important; }
@@ -273,6 +275,8 @@ html body .agent.office-oncall::before { background: var(--office-teal); color: 
   html body .office-column > #office-log #lines { height: 88px; overflow: hidden; }
   html body .office-column > #office-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--office-2); padding-top: var(--office-2); padding-bottom: var(--office-2); }
   html body #office-foot > details[open] { flex-basis: 100%; }
+  html body .office-column.is-collapsed { bottom: auto; }
+  html body .office-column.is-collapsed > :not(#office-top):not(#office-counts) { display: none; }
 
   html body #panel { top: var(--office-4); right: var(--office-4); width: var(--office-column); max-height: calc(100vh - 88px); }
   html body #ui-new { right: var(--office-4); bottom: var(--office-4); padding: var(--office-3) var(--office-4); }

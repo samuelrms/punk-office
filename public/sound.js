@@ -1,10 +1,13 @@
-import { createKit, SOUNDSCAPES } from './ambience.js'
+import { createKit, SOUNDSCAPES, VOICES } from './ambience.js'
+import { ROOMS, HALF, GATE_Z } from './nav.js'
 
 const KEY = 'office-sound'
 const DEFAULT_VOLUME = 0.6
 const MAX_TYPISTS = 6
 const HORIZON = 0.1
 const OUTDOORS = ['overview', 'smoking']
+
+const whereabouts = (x, z) => (z > GATE_Z ? 'smoking' : Object.keys(ROOMS).find(key => Math.abs(x - ROOMS[key].x) < HALF && Math.abs(z - ROOMS[key].z) < HALF))
 
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value))
 const between = (low, high) => low + Math.random() * (high - low)
@@ -52,6 +55,7 @@ export function createSound({ camera, focus }) {
   let nextMix = 0
   let waiting = null
   const typists = new WeakMap()
+  const voiced = {}
 
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'office-sound-toggle' })
   const slider = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 100, step: 1, value: Math.round(volume * 100) })
@@ -160,6 +164,19 @@ export function createSound({ camera, focus }) {
   addEventListener('office:weather', ({ detail }) => {
     raining = detail?.raining === true
     for (const tap of rainfall ?? []) tap.gain.setTargetAtTime(raining ? 1 : 0, context.currentTime, 1.5)
+  })
+
+  addEventListener('office:pet', ({ detail: { sound, x, z } }) => {
+    if (!context || context.state !== 'running' || document.hidden) return
+    const active = focus.key ?? 'overview'
+    if (focus.key && whereabouts(x, z) !== active) return
+    const now = context.currentTime
+    if ((voiced[sound] ?? 0) > now || (!focus.key && (voiced.any ?? 0) > now)) return
+    voiced[sound] = now + (focus.key ? 0.5 : 1.6)
+    voiced.any = now + 0.7
+    const out = kit.gain(focus.key ? 0.75 : 0.34, channels.get(active).input)
+    VOICES[sound]?.(kit, out, now + 0.02)
+    setTimeout(() => out.disconnect(), 3000)
   })
 
   addEventListener('office:lightning', () => {

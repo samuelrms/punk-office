@@ -11,7 +11,8 @@ punk-office is not affiliated with Anthropic.
 - Characters that breathe, blink, type, read, talk in pairs, drink coffee and raise a hand when they are waiting for you.
 - A distinct light and set of props for every room, activity screens on the monitors, soft shadows and neon glow.
 - Synthesized ambient sound: one soundscape for the whole office and one for each focused room, a chime when an agent starts waiting, muted by default.
-- Weather in the yard: rain that comes and goes, puddles, lightning and a stray cat, with a switch to turn the rain off.
+- Weather in the yard: rain that comes and goes, puddles and lightning, with a switch to turn the rain off.
+- Ten pets that roam the whole office and yard: two cockatiels, three cats, three dogs, a baby goat and a mini cow. They play, fight, make up, bother the characters and have their own sounds; click one to meet it, or hide them all with a switch.
 - Remove agents from the detail panel or the list, and clear the smoking area in one action. Removal only hides them; an agent returns when its transcript gets new activity.
 - Model choice (keep current, Opus, Sonnet, Haiku, Fable) per agent in the chat and when creating an agent.
 - Voice settings: voice, speed, pitch, silence before sending, push-to-talk and a test button, saved in the browser and optionally per agent.

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { ROOMS, SEATS, FURNITURE, WALLS, CORRIDORS, HALF, LANE, DOOR, GATE_Z } from './nav.js'
+import { ROOMS, SEATS, FURNITURE, WALLS, CORRIDORS, HALF, LANE, DOOR, GATE_Z, DECOR } from './nav.js'
 import { PINK, GREEN, CYAN, PURPLE, YELLOW, NEONS, geo, solid, neon, glow, decal, put } from './kit.js'
 import { floorTexture, asphaltTexture, brickTexture, signTexture, scrawlTexture, posterTextures } from './art.js'
 import * as props from './props.js'
@@ -214,8 +214,7 @@ function deskGlow(halos, key, seat, slot) {
 
 function footprints() {
   const boxes = []
-  for (const [key, items] of Object.entries(FURNITURE)) {
-    const room = ROOMS[key]
+  for (const items of Object.values(FURNITURE)) {
     for (const item of items) {
       if (item.kind === 'wallscreen' || item.kind === 'board') continue
       if (item.kind === 'table') boxes.push({ x: item.x, z: item.z, w: item.r * 1.8, d: item.r * 1.8 })
@@ -223,13 +222,8 @@ function footprints() {
       else if (item.kind === 'sofa') boxes.push({ x: item.x, z: item.z, w: item.w, d: 1.25 })
       else boxes.push({ x: item.x, z: item.z + 0.05, w: item.w + 0.15, d: item.d + 0.45 })
     }
-    if (room.kind === 'work') boxes.push({ x: room.x + 4.85, z: room.z - 2.4, w: 0.8, d: 0.8 })
   }
-  const { waiting, idle } = ROOMS
-  for (const [x, z, w, d] of [
-    [waiting.x - 4.6, waiting.z - 4.5, 0.8, 0.8], [waiting.x - 4.6, waiting.z + 4.5, 0.8, 0.8], [idle.x - 4.6, idle.z - 4.5, 0.8, 0.8],
-    [idle.x + 4.5, idle.z - 4.7, 1.3, 1], [idle.x + 4.6, idle.z + 3.9, 1.1, 1.2],
-  ]) boxes.push({ x, z, w, d })
+  for (const item of DECOR) boxes.push(item)
   boxes.push({ x: 0, z: 14.5, w: 9.7, d: 8.7, y: -0.03 })
   return boxes
 }

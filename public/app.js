@@ -12,6 +12,8 @@ import { createFocus } from './focus.js'
 import { pair } from './life.js'
 import { createSteam } from './steam.js'
 import { createSound } from './sound.js'
+import { createPets } from './pets.js'
+import { createInfo } from './info.js'
 
 const SMOKE_AFTER = 5 * 60e3
 const RECHECK = 5e3
@@ -81,6 +83,10 @@ if (Object.hasOwn(PLACES, view.get('sala') ?? '')) {
 const focus = createFocus({ camera, controls, canvas: renderer.domElement, homeZoom })
 const sound = createSound({ camera, focus })
 
+const people = new Map()
+const info = createInfo({ onOpen: () => select(null) })
+const pets = createPets({ scene, yard: yard.scene, people, info })
+
 function home() {
   focus.release()
   controls.target.set(-1.6, 0, 0)
@@ -97,7 +103,7 @@ const spot = new THREE.Vector3()
 let pressed = null
 
 renderer.domElement.addEventListener('pointerdown', event => (pressed = event.isPrimary ? { x: event.clientX, y: event.clientY } : null))
-function personAt(x, y) {
+function personAt(x, y, exact) {
   pointer.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1)
   raycaster.setFromCamera(pointer, camera)
   let best = null
@@ -106,7 +112,7 @@ function personAt(x, y) {
     const hit = raycaster.intersectObject(person.body, true)[0]
     if (hit && (!best || hit.distance < best.distance)) best = { id, distance: hit.distance }
   }
-  if (best) return best.id
+  if (best || exact) return best?.id ?? null
   const reach = Math.max(phone.matches ? 22 : 16, (1.1 * camera.zoom * innerHeight) / (camera.top - camera.bottom))
   for (const [id, person] of people) {
     if (!person.group.visible) continue
@@ -121,21 +127,30 @@ function personAt(x, y) {
 
 renderer.domElement.addEventListener('pointerup', event => {
   if (!pressed || event.button !== 0 || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > (event.pointerType === 'touch' ? 12 : 5)) return
-  const id = personAt(event.clientX, event.clientY)
-  const room = focus.hit(event.clientX, event.clientY)
+  const { clientX, clientY } = event
+  const direct = personAt(clientX, clientY, true)
+  const id = direct ?? personAt(clientX, clientY)
+  const room = focus.hit(clientX, clientY)
+  const creature = direct ? null : creatureAt(clientX, clientY)
   if (room && (!id || camera.zoom <= 1.7 || room === focus.key)) {
     event.officeRoom = true
     focus.toggle(room)
+  } else if (creature) {
+    event.officeRoom = true
+    creature.open()
   } else if (id) select(id)
 })
 
+const creatureAt = (x, y) => pets.hit(x, y, camera)
+
 renderer.domElement.addEventListener('pointermove', event => {
-  if (!event.buttons) renderer.domElement.style.cursor = personAt(event.clientX, event.clientY) || focus.hit(event.clientX, event.clientY) ? 'pointer' : ''
+  if (!event.buttons) renderer.domElement.style.cursor = personAt(event.clientX, event.clientY) || creatureAt(event.clientX, event.clientY) || focus.hit(event.clientX, event.clientY) ? 'pointer' : ''
 })
 
 addEventListener('keydown', event => {
   if (event.target.closest('input, textarea, select, dialog')) return
   if (event.key === 'Escape') {
+    if (info.hide()) return
     if (selected) select(null)
     else focus.exit()
   }
@@ -255,8 +270,6 @@ function hash(text) {
   return value
 }
 
-const people = new Map()
-
 function freeSlot(key, self) {
   const taken = new Set([...people.values()].filter(other => other !== self && other.room === key).map(other => other.slot))
   let slot = 0
@@ -315,6 +328,7 @@ let calling = null
 
 function select(id) {
   wanted = null
+  if (id) info.hide()
   selected = id
   renderPanel()
 }
@@ -524,6 +538,8 @@ renderer.setAnimationLoop(stamp => {
   world.animate(delta, time, busy, camera.zoom, focus.key)
   world.shade(people.values(), yard.scene)
   world.chairs.update()
+  pets.animate(delta, time, yard.conditions)
+  info.update(delta)
   steam.update(delta)
   focus.animate(delta)
   sound.animate(people)

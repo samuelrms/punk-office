@@ -1,10 +1,9 @@
 import * as THREE from 'three'
-import { YARD, GATE_Z } from './nav.js'
+import { YARD, GATE_Z, CRATES } from './nav.js'
 import { geo, solid, glow, put, random } from './kit.js'
 import { asphaltTexture, scrawlTexture } from './art.js'
 import { createSmoke } from './smoke.js'
 import { createWeather } from './weather.js'
-import { createCat } from './cat.js'
 
 const FLAMES = [0xff3b0a, 0xff6a00, 0xff9a1f, 0xffd24a]
 const SPARKS = 70
@@ -138,7 +137,7 @@ export function buildYard(office) {
     return puff
   })
 
-  for (const [dx, dz, size, turn] of [[-6, -2.4, 1.3, 0.3], [-6.9, -1, 0.9, -0.5], [6.2, 2.4, 1.1, 0.8], [5.4, -3.6, 0.8, 0.2]]) {
+  for (const [dx, dz, size, turn] of CRATES) {
     put(scene, geo.box(size, size, size), solid(0x6a5134, 0.85), x + dx, size / 2 - 0.06, z + dz, 0, turn)
   }
   for (let i = 0; i < 70; i++) {
@@ -155,23 +154,23 @@ export function buildYard(office) {
   const spill = put(scene, geo.plane(8, 8), glow(0xff6a1a, 0.17), x, -0.035, z, -Math.PI / 2)
   const bursts = createBursts(scene, x, z)
   const weather = createWeather({ yard: scene, office })
-  const cat = createCat(scene)
   const still = matchMedia('(prefers-reduced-motion: reduce)')
 
   let life = 0
   let damp = 0
+  const conditions = { rain: 0 }
   return {
     scene,
     puffs,
+    conditions,
     animate(delta, time) {
       life += delta
       const calm = still.matches ? 0.25 : 1
       const gust = Math.max(0, Math.sin(life * 0.9) * Math.sin(life * 2.3))
       const flicker = (jitter(life, 1) * 0.16 - gust * 0.14) * calm
       const sky = weather.update(delta, time, (1 + flicker) * (1 - damp * 0.2))
-      damp = sky.rain
+      damp = conditions.rain = sky.rain
       floor.material.roughness = 0.95 - sky.wet * 0.5
-      cat.update(delta, time, sky)
       fire.intensity = 70 * (0.98 + flicker) * (1 - damp * 0.18)
       fire.position.set(x + jitter(life * 0.8, 3) * 0.2 * calm, 2.1 + jitter(life * 0.7, 5) * 0.16 * calm, z + jitter(life * 0.9, 8) * 0.2 * calm)
       fire.color.lerpColors(DEEP, HOT, 0.6 + flicker * 2)

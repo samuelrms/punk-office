@@ -12,6 +12,8 @@ export const EXIT_Z = 20
 export const GATE_Z = 21.7
 export const YARD = { x: 0, z: 28, r: 4.3 }
 export const SMOKING = { label: 'Fumódromo', verb: 'Fumando', color: 0xff9a3c }
+export const STAGE = { x: 0, z: 14.5, w: 9.5, d: 8.5, top: 0.25 }
+export const CRATES = [[-6, -2.4, 1.3, 0.3], [-6.9, -1, 0.9, -0.5], [6.2, 2.4, 1.1, 0.8], [5.4, -3.6, 0.8, 0.2]]
 const INSET = 1.25
 const CHAIR_GAP = 0.85
 const LANE_GAP = 1.85
@@ -51,6 +53,16 @@ export const WALLS = Object.entries(ROOMS).flatMap(([key, room]) =>
     return [-1, 1].map(direction => piece(direction * (DOOR / 2 + length / 2), length))
   }),
 )
+
+const corner = (key, x, z, w, d) => ({ x: ROOMS[key].x + x, z: ROOMS[key].z + z, w, d })
+export const DECOR = [
+  corner('waiting', -4.6, -4.5, 0.8, 0.8),
+  corner('waiting', -4.6, 4.5, 0.8, 0.8),
+  corner('idle', -4.6, -4.5, 0.8, 0.8),
+  corner('idle', 4.5, -4.7, 1.3, 1),
+  corner('idle', 4.6, 3.9, 1.1, 1.2),
+  ...Object.keys(ROOMS).filter(key => ROOMS[key].kind !== 'lounge').map(key => corner(key, 4.85, -2.4, 0.8, 0.8)),
+]
 
 export const NODES = []
 export const EDGES = []

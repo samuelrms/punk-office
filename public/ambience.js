@@ -301,3 +301,48 @@ function overview({ brown, white, hum, loop, filter, gain, wobble, burst, tone }
 }
 
 export const SOUNDSCAPES = { overview, reading: library, coding: code, running: terminal, thinking: desks, meeting, external: network, waiting: lobby, idle: kitchen, smoking: fire }
+
+export const VOICES = {
+  bark({ tone, burst }, out, at) {
+    const pitch = between(0.75, 1.35)
+    for (let i = 0; i < 2; i++) {
+      tone(out, at + i * 0.19, { wave: 'sawtooth', frequency: 420 * pitch, to: 190 * pitch, peak: 0.34, length: 0.13, attack: 0.008, through: { type: 'bandpass', frequency: 900 * pitch, q: 2 } })
+      burst(out, at + i * 0.19, { type: 'bandpass', frequency: 1100 * pitch, q: 1.2, peak: 0.18, length: 0.07 })
+    }
+  },
+  meow({ tone }, out, at) {
+    const pitch = between(0.85, 1.25)
+    tone(out, at, { wave: 'sawtooth', frequency: 520 * pitch, to: 840 * pitch, peak: 0.16, length: 0.24, attack: 0.07, through: { type: 'bandpass', frequency: 1500, q: 3 } })
+    tone(out, at + 0.2, { wave: 'sawtooth', frequency: 830 * pitch, to: 430 * pitch, peak: 0.18, length: 0.42, attack: 0.02, through: { type: 'bandpass', frequency: 1100, q: 3 } })
+  },
+  purr({ burst, brown }, out, at) {
+    for (let i = 0; i < 34; i++) burst(out, at + i * 0.042, { type: 'lowpass', frequency: 420, q: 1, peak: i % 17 < 9 ? 0.5 : 0.3, length: 0.034, attack: 0.008, buffer: brown })
+  },
+  hiss({ burst }, out, at) {
+    burst(out, at, { type: 'highpass', frequency: 3800, to: 2600, q: 0.8, peak: 0.34, length: 0.75, attack: 0.05 })
+  },
+  chirp({ tone }, out, at) {
+    const root = between(2300, 2900)
+    for (let i = 0; i < 3; i++) tone(out, at + i * 0.11, { frequency: root, to: root * between(1.25, 1.6), peak: 0.11, length: 0.075, attack: 0.006 })
+  },
+  whistle({ tone }, out, at) {
+    const root = between(1500, 1900)
+    ;[[1, 1.5, 0.22], [1.5, 1.2, 0.14], [1.2, 1.9, 0.3]].reduce((time, [from, to, length]) => {
+      tone(out, time, { frequency: root * from, to: root * to, peak: 0.1, length, attack: 0.02 })
+      return time + length + 0.04
+    }, at)
+  },
+  bleat({ tone }, out, at) {
+    const pitch = between(0.9, 1.2)
+    for (let i = 0; i < 7; i++) tone(out, at + i * 0.075, { wave: 'sawtooth', frequency: (i % 2 ? 430 : 480) * pitch, peak: 0.15 - i * 0.012, length: 0.09, attack: 0.012, through: { type: 'bandpass', frequency: 1250, q: 2.5 } })
+  },
+  moo({ tone }, out, at) {
+    const pitch = between(0.85, 1.1)
+    tone(out, at, { wave: 'sawtooth', frequency: 105 * pitch, to: 150 * pitch, peak: 0.3, length: 0.65, attack: 0.18, through: { type: 'lowpass', frequency: 600, q: 4 } })
+    tone(out, at + 0.55, { wave: 'sawtooth', frequency: 150 * pitch, to: 90 * pitch, peak: 0.34, length: 0.9, attack: 0.08, through: { type: 'lowpass', frequency: 520, q: 4 } })
+  },
+  crash({ burst, tone }, out, at) {
+    burst(out, at + 0.4, { type: 'highpass', frequency: 2400, q: 0.9, peak: 0.3, length: 0.18 })
+    for (const frequency of [1870, 2630, 3490]) tone(out, at + 0.4, { frequency, peak: 0.09, length: 0.22, attack: 0.002 })
+  },
+}

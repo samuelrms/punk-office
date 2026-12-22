@@ -1,0 +1,14 @@
+[Unit]
+Description=punk-office collector
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO__
+EnvironmentFile=%h/.config/punk-office/collector.env
+ExecStart="__NODE__" "__REPO__/collector.js"
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

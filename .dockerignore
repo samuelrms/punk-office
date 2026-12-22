@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!*.js
+!lib
+!public
+!deploy
+!LICENSE
+**/*.log
+**/.DS_Store

@@ -1,0 +1,41 @@
+{
+  "name": "punk-office",
+  "version": "0.1.0",
+  "description": "A local dark punk 3D office in the browser that shows your live Claude Code sessions as characters at work",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Samuel Ramos <samuelrmsdev@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samuelrms/punk-office.git"
+  },
+  "homepage": "https://github.com/samuelrms/punk-office#readme",
+  "bugs": {
+    "url": "https://github.com/samuelrms/punk-office/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "agents",
+    "dashboard",
+    "visualization",
+    "threejs",
+    "3d",
+    "local-first"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "collector": "node collector.js",
+    "build:demo": "node scripts/build-demo.mjs",
+    "check": "find . -type f \\( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \\) -not -path './node_modules/*' -not -path './dist-demo/*' -print0 | xargs -0 -n1 node --check"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "marked": "^18.4.4",
+    "mermaid": "^13.0.0",
+    "three": "^0.188.0"
+  }
+}

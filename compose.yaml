@@ -1,0 +1,31 @@
+name: punk-office
+
+services:
+  hub:
+    build: .
+    image: punk-office:local
+    restart: unless-stopped
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: ${PORT:-4545}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env}
+      DATA_DIR: /data
+      EMBEDDED: "0"
+      OFFICE_KEY: ${OFFICE_KEY:-}
+      OFFICE_AUTH: ${OFFICE_AUTH:-}
+    ports:
+      - "127.0.0.1:${PORT:-4545}:${PORT:-4545}"
+      - "${TAILSCALE_IP:?set TAILSCALE_IP in .env}:${PORT:-4545}:${PORT:-4545}"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  data:

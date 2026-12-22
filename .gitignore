@@ -1,0 +1,12 @@
+node_modules/
+dist-demo/
+*.log
+overrides.json*
+office.key
+removed.json*
+.env
+.env.*
+.DS_Store
+!.env.example
+*.tmp
+.join

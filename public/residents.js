@@ -185,6 +185,8 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
       outfit: parseInt(look.outfit.slice(1), 16),
       glasses: entry.glasses,
       tee: entry.tee,
+      beard: entry.beard,
+      trim: parseInt((entry.accent ?? LOOKS[index % LOOKS.length].hairColor).slice(1), 16),
     })
     const element = Object.assign(document.createElement('div'), { className: 'resident' })
     const tag = Object.assign(document.createElement('span'), { className: 'resident-tag', textContent: entry.name })

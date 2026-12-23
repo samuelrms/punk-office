@@ -261,14 +261,14 @@
     'GET /api/residents': () => ({
       residents: [
         { name: 'Duda', partner: 'Otto', instrument: 'vocal', about: 'Canta alto e desafina com estilo.', skin: 'tan', hairStyle: 'long', hairColor: '#ff2bd6', outfit: '#3a2030' },
-        { name: 'Otto', partner: 'Duda', instrument: 'guitar', about: 'Três acordes e nenhuma paciência.', skin: 'light', hairStyle: 'mohawk', hairColor: '#39ff14', outfit: '#23303a' },
+        { name: 'Otto', partner: 'Duda', instrument: 'guitar', about: 'Três acordes e nenhuma paciência.', skin: 'tan', hairStyle: 'crop', hairColor: '#17131a', outfit: '#1f2a44', beard: 'goatee', accent: '#39ff14' },
         { name: 'Lia', partner: 'Bento', instrument: 'bass', about: 'Segura o grave e o café.', skin: 'light', hairStyle: 'twin', hairColor: '#00e5ff', outfit: '#302d3b' },
-        { name: 'Bento', partner: 'Lia', instrument: 'drums', about: 'Bate em tudo que faz barulho.', skin: 'light', hairStyle: 'spikes', hairColor: '#f5f500', outfit: '#3a1620' },
+        { name: 'Bento', partner: 'Lia', instrument: 'drums', about: 'Bate em tudo que faz barulho.', skin: 'tan', hairStyle: 'coils', hairColor: '#17131a', outfit: '#3a1620', beard: 'full', accent: '#f5f500' },
       ],
-      wanderer: { name: 'Tuco', about: 'Alto, ruivo e sem pressa nenhuma.', skin: 'light', hairStyle: 'curly', hairColor: '#a8481f', outfit: '#4a5c5a', tee: true },
+      wanderer: { name: 'Tuco', about: 'Alto, ruivo e sem pressa nenhuma.', skin: 'light', hairStyle: 'curly', hairColor: '#7a3418', outfit: '#4a5c5a', tee: true, beard: 'goatee' },
       guests: [
         { name: 'Caio', role: 'helper', about: 'Gente boa, sempre pronto pra ajudar qualquer um.', skin: 'tan', hairStyle: 'short', hairColor: '#1d1a24', outfit: '#eef0f3', glasses: true, tee: true },
-        { name: 'Rafa', role: 'rebel', about: 'Meio rebelde, de boa, mas não perde uma treta.', skin: 'light', hairStyle: 'side', hairColor: '#b026ff', outfit: '#1c1c22' },
+        { name: 'Rafa', role: 'rebel', about: 'Meio rebelde, de boa, mas não perde uma treta.', skin: 'light', hairStyle: 'wavy', hairColor: '#221a18', outfit: '#1c1c22', beard: 'full', accent: '#ff1f3d' },
       ],
       pets: { golden: { name: 'Biscoito' }, malinois: { name: 'Faísca Loba' }, cow: { name: 'Mimosa' }, goat: { name: 'Pistache' }, companion: { name: 'Farofa' } },
     }),

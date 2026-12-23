@@ -84,6 +84,8 @@ export function createWanderer({ entry, scene, yard, people, everyone, band, bra
     outfit: parseInt(look.outfit.slice(1), 16),
     glasses: entry.glasses,
     tee: entry.tee,
+    beard: entry.beard,
+    trim: entry.accent ? parseInt(entry.accent.slice(1), 16) : 0x8fd46a,
   })
   const element = Object.assign(document.createElement('div'), { className: 'resident' })
   const tag = Object.assign(document.createElement('span'), { className: 'resident-tag wanderer', textContent: entry.name })

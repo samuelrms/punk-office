@@ -17,6 +17,7 @@ punk-office is not affiliated with Anthropic.
 - Optional residents from a private `residents.json`: people who play in a synthesized punk band on the stage, visit the rooms, mingle with pets and characters, and can rename the pets.
 - An optional wanderer resident who drifts around the office smoking, followed by a spotted dog.
 - Walking guests (`helper` and `rebel` roles), curly hair, glasses and plain T-shirt options.
+- Beards, three more hairstyles and a separate neon accent color.
 - Remove agents from the detail panel or the list, and clear the smoking area in one action. Removal only hides them; an agent returns when its transcript gets new activity.
 - Model choice (keep current, Opus, Sonnet, Haiku, Fable) per agent in the chat and when creating an agent.
 - Voice settings: voice, speed, pitch, silence before sending, push-to-talk and a test button, saved in the browser and optionally per agent.

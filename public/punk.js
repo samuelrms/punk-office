@@ -133,6 +133,31 @@ const RESIDENT_STYLES = {
       put(head, geo.sphere(0.075 + (i % 3) * 0.008, 6, 5), look, x * 0.45, y * 0.45 + 0.02, z * 0.45 - 0.02)
     }
   },
+  wavy(head, look) {
+    put(head, geo.sphere(0.452, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), look, 0, 0.03, -0.03)
+    for (const [x, y, z, tilt] of [[-0.24, 0.4, 0.12, 0.5], [-0.08, 0.45, 0.18, 0.2], [0.1, 0.45, 0.18, -0.2], [0.25, 0.39, 0.12, -0.5], [-0.17, 0.46, -0.06, 0.3], [0.17, 0.46, -0.06, -0.3], [0, 0.48, -0.16, 0], [-0.34, 0.28, -0.1, 0.8], [0.34, 0.28, -0.1, -0.8], [-0.2, 0.3, -0.3, 0.4], [0.2, 0.3, -0.3, -0.4]]) put(head, geo.capsule(0.085, 0.13, 3, 8), look, x, y, z, Math.PI / 2 - 0.35, 0, tilt)
+  },
+  coils(head, look) {
+    put(head, geo.sphere(0.47, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), look, 0, 0.05, -0.04)
+    for (let i = 0; i < 110; i++) {
+      const y = 1 - (i / 109) * 1.15
+      const turn = i * 2.39996
+      const ring = Math.sqrt(Math.max(0, 1 - y * y))
+      const x = Math.cos(turn) * ring
+      const z = Math.sin(turn) * ring
+      if ((z > 0.45 && y < 0.62) || (z > 0 && y < 0.3)) continue
+      put(head, geo.sphere(0.095 + (i % 3) * 0.012, 6, 5), look, x * 0.5, y * 0.52 + 0.04, z * 0.5 - 0.03)
+    }
+  },
+  crop(head, look) {
+    put(head, geo.sphere(0.432, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.5), look, 0, 0.012, -0.015)
+    for (let i = 0; i < 40; i++) {
+      const y = 1 - (i / 39) * 0.32
+      const turn = i * 2.39996
+      const ring = Math.sqrt(Math.max(0, 1 - y * y))
+      put(head, geo.sphere(0.06, 6, 5), look, Math.cos(turn) * ring * 0.43, y * 0.44 + 0.02, Math.sin(turn) * ring * 0.43 + 0.02)
+    }
+  },
   short(head, look) {
     put(head, geo.sphere(0.445, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.7), look, 0, 0.03, -0.02)
     put(head, geo.box(0.42, 0.11, 0.14), look, 0.02, 0.35, 0.28, -0.3)
@@ -147,7 +172,8 @@ export function createPunk(agent, seed, look = {}) {
   const hair = solid(color, 0.55, 0, 0.45)
   const skin = solid(look.skin ?? SKIN[(seed >>> 3) % SKIN.length], 0.7)
   const jacket = look.outfit !== undefined ? solid(look.outfit, 0.45, 0.35, 0.16) : sub ? solid(0x14465a, 0.7, 0, 0.3) : solid([0x302d3b, 0x3a2030, 0x23303a][(seed >>> 7) % 3], 0.32, 0.55, 0.12)
-  const trim = neon(sub ? SUB : look.trim ?? color)
+  const accent = sub ? SUB : look.trim ?? color
+  const trim = neon(accent)
   const tee = Boolean(look.tee)
 
   const hips = pivot(body, 0, HIP, 0)
@@ -178,7 +204,7 @@ export function createPunk(agent, seed, look = {}) {
   } else {
     put(torso, geo.box(0.2, 0.55, 0.04), solid(sub ? 0x0b0b0f : 0xe8e8ee, 0.9), 0, 0.5, 0.35)
     for (const x of [-0.16, 0.16]) put(torso, geo.box(0.08, 0.55, 0.05), trim, x, 0.55, 0.36, 0, 0, x * 1.7)
-    put(torso, geo.plane(0.54, 0.54), patch(sub ? SUB : color, seed % 4), 0, 0.55, -0.375, 0, Math.PI)
+    put(torso, geo.plane(0.54, 0.54), patch(accent, seed % 4), 0, 0.55, -0.375, 0, Math.PI)
     if (!sub) for (let i = -3; i <= 3; i++) put(torso, geo.sphere(0.025, 6, 6), STEEL, i * 0.11, 0.84, -0.22)
   }
   put(torso, geo.torus(0.19, 0.06, 6, 16), sub ? jacket : BLACK, 0, 0.87, 0, Math.PI / 2)
@@ -222,6 +248,14 @@ export function createPunk(agent, seed, look = {}) {
     for (const x of [-0.15, 0.15]) put(head, geo.torus(0.115, 0.022, 6, 18), STEEL, x, 0.03, 0.45)
     put(head, geo.box(0.07, 0.018, 0.018), STEEL, 0, 0.05, 0.45)
     for (const x of [-0.34, 0.34]) put(head, geo.box(0.018, 0.018, 0.3), STEEL, x, 0.04, 0.3, 0, -x * 0.9)
+  }
+  if (look.beard) {
+    for (const side of [-1, 1]) put(head, geo.box(0.12, 0.035, 0.04), hair, side * 0.06, -0.135, 0.4, 0, side * 0.15, -side * 0.18)
+    put(head, geo.box(0.17, 0.11, 0.08), hair, 0, -0.3, 0.29, 0.5)
+  }
+  if (look.beard === 'full') {
+    put(head, geo.sphere(0.432, 20, 8, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.66, Math.PI * 0.26), hair, 0, 0, 0)
+    for (const side of [-1, 1]) put(head, geo.box(0.06, 0.26, 0.11), hair, side * 0.375, -0.13, 0.13, 0, side * 0.5)
   }
   const mouth = put(head, geo.box(0.17, 0.035, 0.03), BLACK, 0, -0.19, 0.38)
   const style = RESIDENT_STYLES[look.hairStyle] ?? HAIRSTYLES[(seed >>> 5) % HAIRSTYLES.length]

@@ -67,7 +67,8 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
       hairStyle: look.hairStyle,
       hairColor: parseInt(look.hairColor.slice(1), 16),
       outfit: parseInt(look.outfit.slice(1), 16),
-      trim: look.trim,
+      trim: entry.accent ? parseInt(entry.accent.slice(1), 16) : look.trim,
+      beard: entry.beard,
       glasses: entry.glasses,
       tee: entry.tee,
     })

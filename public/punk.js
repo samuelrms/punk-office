@@ -121,6 +121,18 @@ const RESIDENT_STYLES = {
     for (const side of [-1, 1]) put(head, geo.capsule(0.11, 0.55, 3, 8), look, side * 0.41, -0.22, -0.08, 0, 0, side * 0.08)
     put(head, geo.box(0.5, 0.13, 0.12), look, -0.08, 0.32, 0.32, 0, 0, 0.3)
   },
+  curly(head, look) {
+    put(head, geo.sphere(0.455, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), look, 0, 0.03, -0.03)
+    for (let i = 0; i < 90; i++) {
+      const y = 1 - (i / 89) * 1.05
+      const turn = i * 2.39996
+      const ring = Math.sqrt(Math.max(0, 1 - y * y))
+      const x = Math.cos(turn) * ring
+      const z = Math.sin(turn) * ring
+      if ((z > 0.45 && y < 0.62) || (z > 0 && y < 0.3)) continue
+      put(head, geo.sphere(0.075 + (i % 3) * 0.008, 6, 5), look, x * 0.45, y * 0.45 + 0.02, z * 0.45 - 0.02)
+    }
+  },
   short(head, look) {
     put(head, geo.sphere(0.445, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.7), look, 0, 0.03, -0.02)
     put(head, geo.box(0.42, 0.11, 0.14), look, 0.02, 0.35, 0.28, -0.3)
@@ -135,7 +147,8 @@ export function createPunk(agent, seed, look = {}) {
   const hair = solid(color, 0.55, 0, 0.45)
   const skin = solid(look.skin ?? SKIN[(seed >>> 3) % SKIN.length], 0.7)
   const jacket = look.outfit !== undefined ? solid(look.outfit, 0.45, 0.35, 0.16) : sub ? solid(0x14465a, 0.7, 0, 0.3) : solid([0x302d3b, 0x3a2030, 0x23303a][(seed >>> 7) % 3], 0.32, 0.55, 0.12)
-  const trim = neon(sub ? SUB : color)
+  const trim = neon(sub ? SUB : look.trim ?? color)
+  const tee = Boolean(look.tee)
 
   const hips = pivot(body, 0, HIP, 0)
   put(hips, geo.box(0.66, 0.24, 0.42), DENIM, 0, 0, 0)
@@ -159,20 +172,25 @@ export function createPunk(agent, seed, look = {}) {
   const torso = pivot(hips, 0, 0.1, 0)
   put(torso, geo.capsule(0.36, 0.36, 6, 16), jacket, 0, 0.45, 0)
   put(torso, geo.box(0.86, 0.24, 0.46), jacket, 0, 0.72, 0)
-  put(torso, geo.box(0.2, 0.55, 0.04), solid(sub ? 0x0b0b0f : 0xe8e8ee, 0.9), 0, 0.5, 0.35)
-  for (const x of [-0.16, 0.16]) put(torso, geo.box(0.08, 0.55, 0.05), trim, x, 0.55, 0.36, 0, 0, x * 1.7)
-  put(torso, geo.plane(0.54, 0.54), patch(sub ? SUB : color, seed % 4), 0, 0.55, -0.375, 0, Math.PI)
-  if (!sub) for (let i = -3; i <= 3; i++) put(torso, geo.sphere(0.025, 6, 6), STEEL, i * 0.11, 0.84, -0.22)
+  if (tee) {
+    put(torso, geo.box(0.24, 0.09, 0.02), neon(GREEN), -0.02, 0.6, 0.365, 0, 0, 0.12)
+    put(torso, geo.box(0.18, 0.04, 0.02), neon(0xff2bd6), 0.02, 0.52, 0.365, 0, 0, -0.1)
+  } else {
+    put(torso, geo.box(0.2, 0.55, 0.04), solid(sub ? 0x0b0b0f : 0xe8e8ee, 0.9), 0, 0.5, 0.35)
+    for (const x of [-0.16, 0.16]) put(torso, geo.box(0.08, 0.55, 0.05), trim, x, 0.55, 0.36, 0, 0, x * 1.7)
+    put(torso, geo.plane(0.54, 0.54), patch(sub ? SUB : color, seed % 4), 0, 0.55, -0.375, 0, Math.PI)
+    if (!sub) for (let i = -3; i <= 3; i++) put(torso, geo.sphere(0.025, 6, 6), STEEL, i * 0.11, 0.84, -0.22)
+  }
   put(torso, geo.torus(0.19, 0.06, 6, 16), sub ? jacket : BLACK, 0, 0.87, 0, Math.PI / 2)
 
   const arms = [-0.52, 0.52].map(x => {
     const shoulder = pivot(torso, x, 0.74, 0)
     put(shoulder, geo.sphere(0.15, 10, 8), jacket, 0, 0, 0)
     put(shoulder, geo.box(0.2, 0.42, 0.23), jacket, 0, -0.2, 0)
-    if (!sub) for (const [dx, dz] of [[-0.07, 0.04], [0.07, -0.04], [0, 0]]) spike(shoulder, 0.055, 0.22, STEEL, dx, 0.2, dz, 0, -dx * 3)
+    if (!sub && !tee) for (const [dx, dz] of [[-0.07, 0.04], [0.07, -0.04], [0, 0]]) spike(shoulder, 0.055, 0.22, STEEL, dx, 0.2, dz, 0, -dx * 3)
     const elbow = pivot(shoulder, 0, -0.4, 0)
-    put(elbow, geo.box(0.18, 0.34, 0.2), jacket, 0, -0.14, 0)
-    put(elbow, geo.box(0.21, 0.08, 0.23), STEEL, 0, -0.3, 0)
+    put(elbow, geo.box(tee ? 0.15 : 0.18, 0.34, tee ? 0.17 : 0.2), tee ? skin : jacket, 0, -0.14, 0)
+    if (!tee) put(elbow, geo.box(0.21, 0.08, 0.23), STEEL, 0, -0.3, 0)
     const hand = pivot(elbow, 0, -0.38, 0)
     put(hand, geo.box(0.17, 0.13, 0.13), BLACK, 0, -0.03, 0)
     const fingers = [-0.055, 0, 0.055].map(dx => put(hand, geo.box(0.045, 0.14, 0.05), skin, dx, -0.14, 0.02))
@@ -199,6 +217,11 @@ export function createPunk(agent, seed, look = {}) {
       put(head, geo.box(0.2, 0.045, 0.05), BLACK, x, 0.13, 0.39, 0, 0, x * 1.3)
     }
     put(head, geo.sphere(0.028, 6, 6), STEEL, 0.06, -0.08, 0.42)
+  }
+  if (look.glasses) {
+    for (const x of [-0.15, 0.15]) put(head, geo.torus(0.115, 0.022, 6, 18), STEEL, x, 0.03, 0.45)
+    put(head, geo.box(0.07, 0.018, 0.018), STEEL, 0, 0.05, 0.45)
+    for (const x of [-0.34, 0.34]) put(head, geo.box(0.018, 0.018, 0.3), STEEL, x, 0.04, 0.3, 0, -x * 0.9)
   }
   const mouth = put(head, geo.box(0.17, 0.035, 0.03), BLACK, 0, -0.19, 0.38)
   const style = RESIDENT_STYLES[look.hairStyle] ?? HAIRSTYLES[(seed >>> 5) % HAIRSTYLES.length]

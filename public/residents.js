@@ -7,6 +7,7 @@ import { createPunk, animate, labelHeight, takeOutside } from './punk.js'
 import { pair, still } from './life.js'
 import { floorHeight } from './petnav.js'
 import { createWanderer } from './wanderer.js'
+import { createGuests } from './guests.js'
 
 const SPEED = 3.6
 const SIT_SPEED = 3
@@ -129,6 +130,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
   let scolding = null
   let chord = ''
   let drifter = null
+  let guests = null
 
   const free = (x, z, self) => ![...everyone].some(other => other !== self && other.group.visible && other.seat && Math.hypot(other.seat.x - x, other.seat.z - z) < 0.7)
 
@@ -181,6 +183,8 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
       hairStyle: look.hairStyle,
       hairColor: parseInt(look.hairColor.slice(1), 16),
       outfit: parseInt(look.outfit.slice(1), 16),
+      glasses: entry.glasses,
+      tee: entry.tee,
     })
     const element = Object.assign(document.createElement('div'), { className: 'resident' })
     const tag = Object.assign(document.createElement('span'), { className: 'resident-tag', textContent: entry.name })
@@ -242,6 +246,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
 
   function load(data) {
     if (data.wanderer && !drifter) drifter = createWanderer({ entry: data.wanderer, scene, yard, people, everyone, band: residents, brain, emotes, info, compact })
+    if (data.guests && !guests) guests = createGuests({ entries: data.guests, scene, yard, puffs, people, everyone, band: residents, brain, emotes, info, compact })
     for (const pet of brain.pets) {
       const own = data.pets?.[pet.key]
       if (own?.name) pet.name = own.name
@@ -471,6 +476,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     load,
     update(delta, time) {
       drifter?.update(delta, time)
+      guests?.update(delta, time)
       if (!residents.length) return
       calm -= delta
       social -= delta
@@ -522,6 +528,8 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     },
     hit(raycaster) {
       let best = drifter?.hit(raycaster) ?? null
+      const guest = guests?.hit(raycaster)
+      if (guest && (!best || guest.depth < best.depth)) best = guest
       for (const person of residents) {
         const exact = raycaster.intersectObject(person.body, true)[0]
         if (exact && (!best || exact.distance < best.depth)) best = { depth: exact.distance, distance: 0, open: () => open(person) }

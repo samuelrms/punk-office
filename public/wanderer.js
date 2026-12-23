@@ -33,7 +33,7 @@ const GESTURES = {
 const between = (low, high) => low + Math.random() * (high - low)
 const pick = list => list[Math.floor(Math.random() * list.length)]
 
-const AREAS = [
+export const AREAS = [
   ...Object.values(ROOMS).map(room => ({ label: `na sala ${room.label}`, x0: room.x - HALF + 1, x1: room.x + HALF - 1, z0: room.z - HALF + 1, z1: room.z + HALF - 1 })),
   ...CORRIDORS.map(area => ({ ...area, label: 'pelos corredores' })),
   { label: 'perto do palco', x0: STAGE.x - STAGE.w / 2, x1: STAGE.x + STAGE.w / 2, z0: STAGE.z - STAGE.d / 2, z1: STAGE.z + STAGE.d / 2 },
@@ -82,6 +82,8 @@ export function createWanderer({ entry, scene, yard, people, everyone, band, bra
     hairStyle: look.hairStyle,
     hairColor: parseInt(look.hairColor.slice(1), 16),
     outfit: parseInt(look.outfit.slice(1), 16),
+    glasses: entry.glasses,
+    tee: entry.tee,
   })
   const element = Object.assign(document.createElement('div'), { className: 'resident' })
   const tag = Object.assign(document.createElement('span'), { className: 'resident-tag wanderer', textContent: entry.name })

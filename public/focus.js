@@ -11,6 +11,7 @@ const SCREEN_UP = new THREE.Vector3().crossVectors(BACK, RIGHT)
 const DURATION = 0.7
 const MARGIN = 12
 const MIN_FREE = 120
+const FOLLOW_PIXELS = 80
 const HUD = ['office-top', 'office-counts', 'office-dock', 'office-log', 'panel', 'office-chat', 'ui-dialog', 'office-info', 'demo-banner']
 
 const at = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -52,6 +53,7 @@ export function createFocus({ camera, controls, canvas, homeZoom }) {
   let settled = null
   let layout = ''
   let wait = 0
+  let chased = null
 
   function free() {
     const area = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
@@ -135,8 +137,9 @@ export function createFocus({ camera, controls, canvas, homeZoom }) {
 
   function mark() {
     for (const chip of document.querySelectorAll('#office-counts [data-room]')) chip.setAttribute('aria-pressed', String(chip.dataset.room === key))
-    exitButton.hidden = !key
+    exitButton.hidden = !key && !chased
     if (key) exitButton.textContent = `✕ Ver tudo · ${PLACES[key].label}`
+    if (chased) exitButton.textContent = `✕ Parar de seguir · ${chased.name}`
   }
 
   function place(area) {
@@ -151,7 +154,14 @@ export function createFocus({ camera, controls, canvas, homeZoom }) {
     fly(framing(area))
   }
 
+  function drop() {
+    if (!chased) return
+    controls.zoomToCursor = chased.zoomToCursor
+    chased = null
+  }
+
   function release() {
+    drop()
     key = null
     tween = null
     settled = null
@@ -159,19 +169,75 @@ export function createFocus({ camera, controls, canvas, homeZoom }) {
   }
 
   function exit() {
-    if (!key) return
+    if (!key && !chased) return
     release()
     fly({ target: HOME_TARGET.clone(), zoom: homeZoom() })
   }
 
   function toggle(next) {
     if (next === key) return exit()
+    drop()
     key = next
     mark()
     frame()
   }
 
   const spot = new THREE.Vector3()
+  const goal = new THREE.Vector3()
+  const across = new THREE.Vector3()
+  const upward = new THREE.Vector3()
+  const back = new THREE.Vector3()
+
+  function follow(subject) {
+    if (!subject.at()) return
+    const zoomToCursor = chased ? chased.zoomToCursor : controls.zoomToCursor
+    key = null
+    tween = null
+    settled = null
+    chased = { ...subject, zoomToCursor, held: controls.target.clone(), zooming: true, area: null, age: 0 }
+    controls.zoomToCursor = false
+    mark()
+  }
+
+  function unfollow(kind) {
+    if (chased?.kind === kind) exit()
+  }
+
+  function chase(delta) {
+    const subject = chased.at()
+    if (!subject) return exit()
+    if (controls.target.distanceTo(chased.held) > 0.05) {
+      drop()
+      return mark()
+    }
+    chased.age -= delta
+    if (!chased.area || chased.age <= 0) {
+      chased.area = free()
+      chased.age = 0.2
+      place(chased.area)
+    }
+    const unit = innerHeight / (camera.top - camera.bottom)
+    const ease = still.matches ? 1 : 1 - Math.exp(-delta * 5)
+    if (chased.zooming) {
+      const wanted = THREE.MathUtils.clamp(FOLLOW_PIXELS / unit, controls.minZoom, controls.maxZoom)
+      camera.zoom += (wanted - camera.zoom) * ease
+      chased.zooming = Math.abs(wanted - camera.zoom) > 0.02
+      camera.updateProjectionMatrix()
+      document.body.classList.toggle('near', camera.zoom > 1.7)
+    }
+    const scale = camera.zoom * unit
+    const shift = offset()
+    const x = (chased.area.left + chased.area.right) / 2 - innerWidth / 2 + shift.x
+    const y = (chased.area.top + chased.area.bottom) / 2 - innerHeight / 2 + shift.y
+    across.setFromMatrixColumn(camera.matrixWorld, 0)
+    upward.setFromMatrixColumn(camera.matrixWorld, 1)
+    back.copy(camera.position).sub(controls.target).normalize()
+    goal.copy(subject).addScaledVector(across, -x / scale).addScaledVector(upward, y / scale)
+    goal.addScaledVector(back, -goal.y / back.y).sub(controls.target).multiplyScalar(ease)
+    controls.target.add(goal)
+    camera.position.add(goal)
+    chased.held.copy(controls.target)
+  }
 
   function within(points, x, y, reach) {
     const screen = points.map(point => {
@@ -212,9 +278,13 @@ export function createFocus({ camera, controls, canvas, homeZoom }) {
   canvas.addEventListener('pointermove', event => {
     if (event.buttons && drag && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 12) tween = null
   })
-  canvas.addEventListener('wheel', () => (tween = null), { passive: true })
+  canvas.addEventListener('wheel', () => {
+    tween = null
+    if (chased) chased.zooming = false
+  }, { passive: true })
 
   function animate(delta) {
+    if (chased) return chase(delta)
     if (tween) step(delta)
     if (!key) return
     wait += delta
@@ -234,6 +304,8 @@ export function createFocus({ camera, controls, canvas, homeZoom }) {
     hit,
     toggle,
     exit,
+    follow,
+    unfollow,
     release,
     animate,
   }

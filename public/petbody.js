@@ -181,7 +181,7 @@ function dog(key, materials) {
   add('tip', BALL, look.tip, [0, y + 0.14, -0.84], [0.085 * bushy, 0.085 * bushy, 0.18])
   if (key === 'golden') for (let i = 0; i < 5; i++) add(i < 3 ? 'tail' : 'tip', CONE, look.tip, [0, y - 0.02 + i * 0.012, -0.56 - i * 0.09], [0.05, 0.2, 0.05], [Math.PI, 0, 0])
   legs(add, shape, 0.078 * b, look.leg, look.sock, look.sock)
-  return build(materials, 1.05)
+  return build(materials, key === 'blacktan' ? 0.66 : 1.05)
 }
 
 const CATS = {

@@ -8,6 +8,7 @@ punk-office is not affiliated with Anthropic.
 
 ### Added
 
+- Clicking an agent, a resident or a pet makes the camera follow it up close, until you press Escape, drag the view away or use the stop button.
 - Characters that breathe, blink, type, read, talk in pairs, drink coffee and raise a hand when they are waiting for you.
 - A distinct light and set of props for every room, activity screens on the monitors, soft shadows and neon glow.
 - Synthesized ambient sound: one soundscape for the whole office and one for each focused room, a chime when an agent starts waiting, muted by default.

@@ -15,7 +15,7 @@ export const ROSTER = [
   { key: 'tricolor', species: 'cat', name: 'Paçoca', about: 'Gata tricolor, mandona. Derruba caneca olhando nos seus olhos.' },
   { key: 'black', species: 'cat', name: 'Breu', about: 'Gato todo preto. Aparece do nada e dorme em qualquer colo.' },
   { key: 'orange', species: 'cat', name: 'Mingau', about: 'Gato amarelinho, guloso e sem um pingo de juízo.' },
-  { key: 'blacktan', species: 'dog', name: 'Tobias', about: 'Costas pretas, patas beges, pelo médio. Vigia a porta e pede carinho.' },
+  { key: 'blacktan', species: 'dog', name: 'Tobias', about: 'Pequeno, costas pretas, patas beges, pelo médio. Vigia a porta e pede carinho.' },
   { key: 'malinois', species: 'dog', name: 'Malinois', about: 'Elétrica. Corre antes de pensar.' },
   { key: 'golden', species: 'dog', name: 'Golden', about: 'Carente. Faz amizade até com a vaca.' },
   { key: 'goat', species: 'goat', name: 'Cabrito', about: 'Filhote. Pula, mastiga papel e dá cabeçada.' },

@@ -224,12 +224,18 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     return person
   }
 
+  const spot = new THREE.Vector3()
+
   function open(person) {
     info.show(() => ({
       title: person.agent.name,
       about: person.about,
       rows: [['Instrumento', INSTRUMENTS[person.instrument]], ['Par', person.partnerName], ['Agora', person.doing]],
-    }))
+    }), {
+      kind: 'creature',
+      name: person.agent.name,
+      at: () => spot.copy(person.group.position).setY(person.group.position.y + 1.4),
+    })
   }
 
   function load(data) {

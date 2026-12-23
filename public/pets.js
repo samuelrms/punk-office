@@ -305,6 +305,13 @@ export function createPets({ scene, yard, people, info, emotes }) {
     puffs.instanceMatrix.needsUpdate = stars.instanceMatrix.needsUpdate = true
   }
 
+  const seen = new THREE.Vector3()
+  const chaser = pet => ({
+    kind: 'creature',
+    name: pet.name,
+    at: () => (enabled ? seen.set(pet.x, pet.y + pet.lift + HEIGHT[pet.species] * 0.4, pet.z) : null),
+  })
+
   function describe(pet) {
     if (!enabled) return null
     return {
@@ -347,7 +354,7 @@ export function createPets({ scene, yard, people, info, emotes }) {
         const around = Math.max(matchMedia('(pointer: coarse)').matches ? 20 : 12, SPECIES[pet.species].size * 1.15 * unit)
         if (distance < around && (!best || distance < best.distance)) best = { pet, distance }
       }
-      return best && { distance: best.distance, open: () => info.show(() => describe(best.pet)) }
+      return best && { distance: best.distance, open: () => info.show(() => describe(best.pet), chaser(best.pet)) }
     },
   }
 }

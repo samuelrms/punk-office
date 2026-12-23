@@ -86,7 +86,10 @@ const focus = createFocus({ camera, controls, canvas: renderer.domElement, homeZ
 const sound = createSound({ camera, focus })
 
 const people = new Map()
-const info = createInfo({ onOpen: () => select(null) })
+const info = createInfo({
+  onOpen: subject => (subject ? focus.follow(subject) : select(null)),
+  onClose: () => focus.unfollow('creature'),
+})
 const everyone = new Set()
 const emotes = createEmotes({ scene, yard: yard.scene, heights: HEIGHT })
 const pets = createPets({ scene, yard: yard.scene, people: everyone, info, emotes })
@@ -340,6 +343,21 @@ function select(id) {
   if (id) info.hide()
   selected = id
   renderPanel()
+  if (selected) chaseAgent(selected)
+  else if (!phone.matches) focus.unfollow('agent')
+}
+
+const followed = new THREE.Vector3()
+
+function chaseAgent(id) {
+  focus.follow({
+    kind: 'agent',
+    name: agents.find(agent => agent.id === id)?.name ?? '',
+    at: () => {
+      const person = people.get(id)
+      return person?.group.visible ? followed.copy(person.group.position).setY(person.group.position.y + 1.4) : null
+    },
+  })
 }
 
 function roomKey(agent) {

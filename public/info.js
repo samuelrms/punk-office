@@ -20,7 +20,7 @@ document.head.append(style)
 
 const make = (tag, props) => Object.assign(document.createElement(tag), props)
 
-export function createInfo({ onOpen }) {
+export function createInfo({ onOpen, onClose }) {
   const title = make('h3')
   const close = make('button', { type: 'button', textContent: 'Fechar' })
   const about = make('p')
@@ -52,18 +52,20 @@ export function createInfo({ onOpen }) {
     source = null
     shown = ''
     panel.hidden = true
+    onClose()
     return true
   }
 
   close.addEventListener('click', hide)
 
   return {
-    show(provider) {
+    show(provider, subject) {
       onOpen()
       source = provider
       panel.hidden = false
       panel.scrollTop = 0
       paint()
+      if (subject) onOpen(subject)
     },
     hide,
     update(delta) {

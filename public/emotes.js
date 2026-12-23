@@ -61,7 +61,7 @@ export function createEmotes({ scene, yard, heights }) {
           continue
         }
         const x = who.kind ? who.x : who.group.position.x
-        const y = who.kind ? who.y + heights[who.species] : who.group.position.y + 3.7
+        const y = who.kind ? who.y + heights[who.species] : who.group.position.y + 3.7 * Math.max(1, who.scale ?? 1)
         const z = who.kind ? who.z : who.group.position.z
         const parent = z > GATE_Z ? yard : scene
         if (sprite.parent !== parent) parent.add(sprite)

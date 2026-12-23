@@ -72,11 +72,12 @@ export function createPets({ scene, yard, people, info, emotes }) {
     emit: (type, who, detail) => events.push([type, who, detail]),
   })
 
-  const bodies = brain.pets.map(pet => {
+  const embody = pet => {
     const body = createBody(pet, materials)
     scene.add(body.mesh)
     return { ...body, pet, hip: body.home.body.y, now: zero(), want: zero(), phase: Math.random() * 7, mouth: 0, blink: Math.random() * 4, outside: false }
-  })
+  }
+  const bodies = brain.pets.map(embody)
 
   const card = solid(0x7a5c38, 0.95)
   const shelter = new THREE.Group()
@@ -90,7 +91,7 @@ export function createPets({ scene, yard, people, info, emotes }) {
   const flat = new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2)
   const shadow = new THREE.MeshBasicMaterial({ color: 0x000000, map: glow(0xffffff, 1).map, transparent: true, opacity: 0.8, depthWrite: false })
   const shadows = [scene, yard].map(parent => {
-    const mesh = new THREE.InstancedMesh(flat, shadow, brain.pets.length)
+    const mesh = new THREE.InstancedMesh(flat, shadow, brain.pets.length + 1)
     mesh.frustumCulled = false
     parent.add(mesh)
     return mesh
@@ -324,6 +325,10 @@ export function createPets({ scene, yard, people, info, emotes }) {
   return {
     brain,
     animate(delta, time, conditions) {
+      for (const pet of brain.pets.slice(bodies.length)) {
+        bodies.push(embody(pet))
+        bodies.at(-1).mesh.visible = enabled
+      }
       if (!enabled) return
       brain.raining = conditions.rain > 0.25
       brain.update(delta)

@@ -6,6 +6,7 @@ import { geo, solid, glow, put } from './kit.js'
 import { createPunk, animate, labelHeight, takeOutside } from './punk.js'
 import { pair, still } from './life.js'
 import { floorHeight } from './petnav.js'
+import { createWanderer } from './wanderer.js'
 
 const SPEED = 3.6
 const SIT_SPEED = 3
@@ -127,6 +128,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
   let social = 4
   let scolding = null
   let chord = ''
+  let drifter = null
 
   const free = (x, z, self) => ![...everyone].some(other => other !== self && other.group.visible && other.seat && Math.hypot(other.seat.x - x, other.seat.z - z) < 0.7)
 
@@ -239,6 +241,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
   }
 
   function load(data) {
+    if (data.wanderer && !drifter) drifter = createWanderer({ entry: data.wanderer, scene, yard, people, everyone, band: residents, brain, emotes, info, compact })
     for (const pet of brain.pets) {
       const own = data.pets?.[pet.key]
       if (own?.name) pet.name = own.name
@@ -467,6 +470,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
   return {
     load,
     update(delta, time) {
+      drifter?.update(delta, time)
       if (!residents.length) return
       calm -= delta
       social -= delta
@@ -517,7 +521,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
       dispatchEvent(new CustomEvent('office:band', { detail: next ? next.split(',') : [] }))
     },
     hit(raycaster) {
-      let best = null
+      let best = drifter?.hit(raycaster) ?? null
       for (const person of residents) {
         const exact = raycaster.intersectObject(person.body, true)[0]
         if (exact && (!best || exact.distance < best.depth)) best = { depth: exact.distance, distance: 0, open: () => open(person) }

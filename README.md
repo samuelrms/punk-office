@@ -302,9 +302,9 @@ Open the page already focused on a room with `?sala=`: `reading`, `coding`, `run
 
 ### Residents and pets
 
-Residents are up to four people who are always in the office and are not agents: they play in a band on the stage, visit the kitchen, reception, meeting room, library and smoking area, and mingle with the pets and the characters. They are not counted, listed or removable. Without a config file there are none.
+Residents are up to four people who are always in the office and are not agents: they play in a band on the stage, visit the kitchen, reception, meeting room, library and smoking area, and mingle with the pets and the characters. They are not counted, listed or removable. Without a config file there are none. One extra resident with `"role": "wanderer"` plays no instrument: he drifts around the office and the yard smoking, followed by a spotted dog (pet id `companion`).
 
-Copy `residents.example.json` to `residents.json` in the hub's `DATA_DIR` (the project folder by default), or to `config/residents.json` when using Docker Compose. Both paths are ignored by git. Each resident has `name`, `partner`, `instrument` (`vocal`, `guitar`, `bass`, `drums`), `about`, `skin` (`light`, `tan`, `brown`, `dark`), `hairStyle` (`mohawk`, `spikes`, `twin`, `side`, `long`, `short`), `hairColor` and `outfit` (`#rrggbb`). The `pets` object renames animals by id: `cockatiel1`, `cockatiel2`, `tricolor`, `black`, `orange`, `blacktan`, `golden`, `malinois`, `cow`, `goat`, each with `name` and `about`. Reload the page after editing.
+Copy `residents.example.json` to `residents.json` in the hub's `DATA_DIR` (the project folder by default), or to `config/residents.json` when using Docker Compose. Both paths are ignored by git. Each resident has `name`, `partner`, `instrument` (`vocal`, `guitar`, `bass`, `drums`), `about`, `skin` (`light`, `tan`, `brown`, `dark`), `hairStyle` (`mohawk`, `spikes`, `twin`, `side`, `long`, `short`), `hairColor` and `outfit` (`#rrggbb`). The `pets` object renames animals by id: `cockatiel1`, `cockatiel2`, `tricolor`, `black`, `orange`, `blacktan`, `golden`, `malinois`, `cow`, `goat`, `companion` (only with a wanderer), each with `name` and `about`. Reload the page after editing.
 
 The file is only sent to browsers that pass the access key; with `OFFICE_AUTH=off`, anyone who reaches the hub can read it.
 

@@ -65,10 +65,10 @@ export function createBrain({ people, emit, still }) {
   let away = false
 
   const spawns = [[0, 7.25], [1.2, 7.25], [-7.25, -3], [7.25, 3], [-14.5, -10], [14.5, 4], [-3, 25], [4, 24], [7.25, 14], [-7.25, 12]]
-  const pets = ROSTER.map((entry, i) => {
+  const spawn = (entry, point) => {
     const kind = SPECIES[entry.species]
     const grid = grids[kind.grid]
-    const at = grid.nearest(...spawns[i])
+    const at = grid.nearest(...point)
     return {
       ...entry, kind, grid,
       x: grid.cellX(at), y: floorHeight(grid.cellX(at), grid.cellZ(at)), z: grid.cellZ(at), yaw: between(-3, 3),
@@ -76,7 +76,8 @@ export function createBrain({ people, emit, still }) {
       then: null, arc: null, spot: null, host: null, person: null, act: null, cool: 0, urgent: false,
       doing: 'chegando', last: '', mood: 'curioso', lift: 0, carry: false,
     }
-  })
+  }
+  const pets = ROSTER.map((entry, i) => spawn(entry, spawns[i]))
 
   const seen = p => p && p.group.visible && p.group.parent !== null
   const px = p => p.group.position.x + p.body.position.x
@@ -379,12 +380,29 @@ export function createBrain({ people, emit, still }) {
     return go(pet, other.x, other.z, () => rest(pet, 'stand', 1.5), { run: chance(0.35), doing: `atrás de ${other.name}` })
   }
 
+  function heel(pet, time) {
+    rest(pet, 'stand', 0)
+    Object.assign(pet, { mode: 'heel', t: time, wait: 0, doing: `seguindo ${pet.owner.agent.name}`, mood: 'fiel' })
+  }
+
   function choose(pet) {
+    const owner = pet.owner
+    if (owner && !still()) {
+      const gap = Math.hypot(px(owner) - pet.x, pz(owner) - pet.z)
+      if (gap > 4 || chance(0.7)) return heel(pet, between(6, 14))
+      if (chance(0.6) && seek(pet)) return
+      return heel(pet, between(3, 6))
+    }
     if (still()) {
       const at = pet.grid.random()
       pet.x = pet.grid.cellX(at)
       pet.z = pet.grid.cellZ(at)
       pet.y = floorHeight(pet.x, pet.z)
+      if (owner) {
+        const spot = beside(pet, owner, 1.2)
+        Object.assign(pet, { x: spot.x, z: spot.z, y: floorHeight(spot.x, spot.z) })
+        return rest(pet, 'sit', 2)
+      }
       return rest(pet, pick(['sit', 'lie', 'sleep']), between(40, 90))
     }
     if (pet.species === 'bird') return fly(pet)
@@ -416,7 +434,7 @@ export function createBrain({ people, emit, still }) {
     wander(pet, chance(dog || pet.species === 'goat' ? 0.3 : 0.12))
   }
 
-  const floored = pet => (pet.mode === 'rest' || pet.mode === 'walk') && !pet.urgent
+  const floored = pet => (pet.mode === 'rest' || pet.mode === 'walk' || pet.mode === 'heel') && !pet.urgent
 
   function face(a, b) {
     a.yaw = angleTo(a, b)
@@ -853,6 +871,28 @@ export function createBrain({ people, emit, still }) {
       if (gap > 1.1) advance(pet, delta)
       return
     }
+    if (pet.mode === 'heel') {
+      const p = pet.owner
+      pet.t -= delta
+      pet.wait -= delta
+      if (pet.t <= 0) return void (pet.mode = 'rest')
+      const gap = Math.hypot(px(p) - pet.x, pz(p) - pet.z)
+      if (pet.wait <= 0 && budget > 0 && gap > 1.4) {
+        budget--
+        pet.wait = 0.5
+        pet.count = pet.grid.path(pet.x, pet.z, px(p), pz(p), pet.route)
+        pet.step = 0
+        pet.pace = gap > 4 ? pet.kind.run : pet.kind.speed * 0.8
+      }
+      if (gap > 1.2) {
+        pet.pose = 'stand'
+        advance(pet, delta)
+        return
+      }
+      pet.yaw = Math.atan2(px(p) - pet.x, pz(p) - pet.z)
+      pet.pose = p.walking ? 'stand' : 'sit'
+      return
+    }
     if (pet.mode === 'act') {
       if (pet.step < pet.count) advance(pet, delta)
       return
@@ -895,11 +935,16 @@ export function createBrain({ people, emit, still }) {
     }
   }
 
-  const loose = pet => (pet.mode === 'rest' || pet.mode === 'walk') && !pet.act
+  const loose = pet => (pet.mode === 'rest' || pet.mode === 'walk' || pet.mode === 'heel') && !pet.act
 
   return {
     pets,
     mugs,
+    adopt(entry, owner) {
+      const pet = { ...spawn(entry, [owner.group.position.x + 1, owner.group.position.z]), owner }
+      pets.push(pet)
+      return pet
+    },
     set away(value) {
       away = value
     },
@@ -923,7 +968,7 @@ export function createBrain({ people, emit, still }) {
       return pet
     },
     chase(p) {
-      const list = pets.filter(item => loose(item) && (item.species === 'dog' || item.species === 'goat') && Math.hypot(item.x - px(p), item.z - pz(p)) < 14)
+      const list = pets.filter(item => loose(item) && !item.owner && (item.species === 'dog' || item.species === 'goat') && Math.hypot(item.x - px(p), item.z - pz(p)) < 14)
       if (!list.length || still() || away) return
       const pet = pick(list)
       rest(pet, 'stand', 0)

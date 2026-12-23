@@ -14,6 +14,7 @@ const BOX = new THREE.BoxGeometry(1, 1, 1)
 const CONE = new THREE.ConeGeometry(1, 1, 6)
 const ROD = new THREE.CylinderGeometry(1, 1, 1, 7)
 const RING = new THREE.TorusGeometry(1, 0.16, 5, 16)
+const FRONT = new THREE.Vector3(0, 0, 1)
 
 function shaded(extra) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, ...extra })
@@ -101,6 +102,7 @@ const saddle = (x, y, z) => (y > 0.76 && z < 0.34 && z > -0.62 ? 0x17141a : y < 
 const DOGS = {
   blacktan: { coat: saddle, leg: 0xcf9a55, sock: 0xdcb377, head: 0x17141a, muzzle: 0xc98a3c, brow: 0xd99a48, ear: 0x17141a, ears: 'semi', chest: 0xc98a3c, fluffy: true, tail: 0x17141a, tip: 0xc98a3c, bulk: 1, stride: 1, collar: 0x00e5ff },
   malinois: { coat: (x, y, z) => (y > 0.88 && z < 0 ? 0x6e4520 : y < 0.66 ? 0xd2a165 : 0xb57a35), leg: 0xb57a35, sock: 0xd2a165, head: 0xb57a35, muzzle: 0x120f12, brow: 0x120f12, ear: 0x120f12, ears: 'up', chest: 0xd2a165, fluffy: false, tail: 0xb57a35, tip: 0x120f12, bulk: 0.82, stride: 1.12, collar: 0xff2e4d },
+  companion: { coat: () => 0xf4f2ec, leg: 0xf4f2ec, sock: 0xf4f2ec, head: 0xf4f2ec, muzzle: 0xf4f2ec, brow: 0xf4f2ec, ear: 0x1b181d, ears: 'down', chest: 0xfbfaf6, fluffy: false, tail: 0xf4f2ec, tip: 0x1b181d, bulk: 0.95, stride: 1, collar: 0xff2bd6, spots: 0x1b181d },
   golden: { coat: () => 0xe3ac4f, leg: 0xe3ac4f, sock: 0xefc779, head: 0xe9b65c, muzzle: 0xf2cf8c, brow: 0xe9b65c, ear: 0xc98a30, ears: 'down', chest: 0xf2cf8c, fluffy: true, tail: 0xe3ac4f, tip: 0xf4d59a, bulk: 1.1, stride: 0.95, collar: 0x39ff14 },
 }
 
@@ -173,6 +175,19 @@ function dog(key, materials) {
     }
     if (look.ears === 'down') add('head', BALL, look.ear, [side * 0.27, head[0] - 0.02, head[1] - 0.02], [0.065, 0.21, 0.12], [0, 0, side * 0.22])
   }
+  if (look.spots) {
+    const dapple = (bone, centre, radii, directions) => {
+      for (const direction of directions) {
+        const unit = new THREE.Vector3(...direction).normalize()
+        const at = unit.toArray().map((part, i) => centre[i] + part * radii[i])
+        const normal = new THREE.Vector3(...unit.toArray().map((part, i) => part / radii[i])).normalize()
+        const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(FRONT, normal))
+        add(bone, BEAD, look.spots, at, [0.042, 0.038, 0.016], [turn.x, turn.y, turn.z])
+      }
+    }
+    dapple('body', [0, y, -0.04], [0.25 * b, 0.25 * b, 0.52], [[1, 0.5, 0.3], [-1, 0.2, 0.55], [1, -0.1, -0.4], [-1, 0.6, -0.15], [0.4, 1, -0.5], [-0.3, 1, 0.15], [0.2, 1, 0.55], [1, 0.3, -0.75], [-1, -0.15, -0.6], [-0.5, 0.8, -0.8], [1, 0.8, -0.1], [-1, 0.7, 0.4]])
+    dapple('head', [0, head[0], head[1]], [0.24 * b, 0.23 * b, 0.23], [[1, 0.3, 0.2], [-0.5, 1, 0.2], [0.3, 0.9, -0.5], [-1, -0.2, -0.3]])
+  }
   face(add, eye, 0.095 * b, 0.04, key === 'malinois' ? 0xc97a20 : 0x6a3a14)
   add('item', BOX, 0xf4f1ea, [0, head[0] - 0.1, head[1] + 0.3], [0.001, 0.001, 0.001])
   const bushy = look.fluffy ? 1 : 0.62
@@ -181,7 +196,7 @@ function dog(key, materials) {
   add('tip', BALL, look.tip, [0, y + 0.14, -0.84], [0.085 * bushy, 0.085 * bushy, 0.18])
   if (key === 'golden') for (let i = 0; i < 5; i++) add(i < 3 ? 'tail' : 'tip', CONE, look.tip, [0, y - 0.02 + i * 0.012, -0.56 - i * 0.09], [0.05, 0.2, 0.05], [Math.PI, 0, 0])
   legs(add, shape, 0.078 * b, look.leg, look.sock, look.sock)
-  return build(materials, key === 'blacktan' ? 0.66 : 1.05)
+  return build(materials, { blacktan: 0.66, companion: 0.86 }[key] ?? 1.05)
 }
 
 const CATS = {

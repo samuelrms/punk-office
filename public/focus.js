@@ -12,7 +12,7 @@ const DURATION = 0.7
 const MARGIN = 12
 const MIN_FREE = 120
 const FOLLOW_PIXELS = 80
-const HUD = ['office-top', 'office-counts', 'office-dock', 'office-log', 'panel', 'office-chat', 'ui-dialog', 'office-info', 'demo-banner']
+const HUD = ['office-top', 'office-counts', 'office-dock', 'office-log', 'panel', 'office-chat', 'office-duty', 'ui-dialog', 'office-info', 'demo-banner']
 
 const at = (x, y, z) => new THREE.Vector3(x, y, z)
 

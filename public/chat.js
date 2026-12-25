@@ -432,13 +432,15 @@ function watch(id) {
   follow(`/api/stream?id=${encodeURIComponent(id)}`, state => {
     if (id !== chatId) return
     live = state
-    if (call) narrate(state)
+    if (call) narrate(live)
     render()
     if (!state.done) return
     if (state.error) alertNote.textContent = state.error
     load()
   }, streaming.signal)
 }
+
+let unsent = { id: null, text: '' }
 
 function openChat(id) {
   if (!id) return
@@ -449,7 +451,7 @@ function openChat(id) {
     notices = []
     outbox = null
     shown = ''
-    input.value = ''
+    input.value = unsent.id === id ? unsent.text : ''
     model.value = ''
     rendered.clear()
     forgetPictures()
@@ -471,6 +473,7 @@ function closeChat() {
   clearTimeout(timer)
   watch(null)
   voiceSettings.hide()
+  unsent = { id: chatId, text: input.value }
   chatId = null
   chat = null
   windowBox.hidden = true
@@ -664,7 +667,13 @@ windowBox.addEventListener('keydown', event => {
 })
 
 document.getElementById('office-chat-open').addEventListener('click', () => openChat(selected))
+addEventListener('office:duty-open', () => chatId && !call && closeChat())
 addEventListener('office:select', event => (selected = event.detail?.id ?? null))
+addEventListener('office:chat', event => {
+  const { id, name } = event.detail
+  names.set(id, name)
+  openChat(id)
+})
 addEventListener('office:agents', event => {
   for (const agent of event.detail) {
     names.set(agent.id, agent.name)

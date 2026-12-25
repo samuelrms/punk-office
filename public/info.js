@@ -66,6 +66,7 @@ export function createInfo({ onOpen, onClose }) {
       panel.scrollTop = 0
       paint()
       if (subject) onOpen(subject)
+      dispatchEvent(new CustomEvent('office:card'))
     },
     hide,
     update(delta) {

@@ -12,3 +12,5 @@ removed.json*
 .join
 residents.json
 config/
+memory.json*
+posts.json*

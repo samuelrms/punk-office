@@ -28,6 +28,7 @@
   },
   "scripts": {
     "start": "node server.js",
+    "test": "node --test",
     "collector": "node collector.js",
     "build:demo": "node scripts/build-demo.mjs",
     "check": "find . -type f \\( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \\) -not -path './node_modules/*' -not -path './dist-demo/*' -print0 | xargs -0 -n1 node --check"

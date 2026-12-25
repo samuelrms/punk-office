@@ -93,7 +93,32 @@ const info = createInfo({
 const everyone = new Set()
 const emotes = createEmotes({ scene, yard: yard.scene, heights: HEIGHT })
 const pets = createPets({ scene, yard: yard.scene, people: everyone, info, emotes })
-const residents = createResidents({ scene, yard: yard.scene, puffs: yard.puffs, people, everyone, brain: pets.brain, emotes, info, steam })
+const residents = createResidents({ scene, yard: yard.scene, puffs: yard.puffs, people, everyone, brain: pets.brain, emotes, info, steam, onPick: pickResident, loaded: () => agents.length && update(agents) })
+
+function callDuty(name) {
+  info.hide()
+  select(null)
+  dispatchEvent(new CustomEvent('office:duty', { detail: name }))
+}
+
+function pickResident(name) {
+  callDuty(name)
+  const subject = residents.subject(name)
+  if (subject) focus.follow(subject)
+}
+
+function choose(id) {
+  const name = people.get(id)?.agent.resident
+  if (!name) return select(id)
+  callDuty(name)
+  chaseAgent(id)
+}
+
+addEventListener('office:duty-unavailable', ({ detail }) => {
+  const agent = agents.find(item => item.resident === detail)
+  if (agent) select(agent.id)
+  else residents.card(detail)
+})
 
 function home() {
   focus.release()
@@ -146,7 +171,7 @@ renderer.domElement.addEventListener('pointerup', event => {
   } else if (creature) {
     event.officeRoom = true
     creature.open()
-  } else if (id) select(id)
+  } else if (id) choose(id)
 })
 
 function creatureAt(x, y) {
@@ -209,7 +234,7 @@ function listItem(agent) {
   if (!item) {
     const open = Object.assign(document.createElement('button'), { type: 'button', className: 'office-item' })
     open.append(document.createElement('span'), document.createElement('br'), document.createElement('small'))
-    open.addEventListener('click', () => select(agent.id))
+    open.addEventListener('click', () => choose(agent.id))
     const drop = Object.assign(document.createElement('button'), { type: 'button', className: 'office-drop', textContent: '×', title: 'Remover' })
     drop.addEventListener('click', () => removeAgent(agent.id))
     item = Object.assign(document.createElement('div'), { className: 'office-row' })
@@ -222,8 +247,11 @@ function listItem(agent) {
   open.dataset.info = [agent.role, agent.detail || 'Sem detalhe no momento'].filter(Boolean).join(' · ')
   open.classList.toggle('on', agent.id === selected)
   item.lastChild.setAttribute('aria-label', `Remover ${agent.name}`)
+  item.lastChild.hidden = Boolean(agent.resident)
   return item
 }
+
+const offDuty = agent => Boolean(agent?.resident) && agent.activity === 'waiting'
 
 function removeAgent(id) {
   const agent = agents.find(item => item.id === id)
@@ -236,7 +264,7 @@ function removeAgent(id) {
   ].filter(Boolean).join(' '), { ids: [id] })
 }
 
-const smokers = () => agents.filter(agent => shows(agent) && roomKey(agent) === 'smoking').map(agent => agent.id)
+const smokers = () => agents.filter(agent => !agent.resident && shows(agent) && roomKey(agent) === 'smoking').map(agent => agent.id)
 
 document.getElementById('office-clear').addEventListener('click', () => {
   const ids = smokers().slice(0, 500)
@@ -289,9 +317,13 @@ function freeSlot(key, self) {
   return slot
 }
 
+const personaOf = agent => (agent.resident && residents.look(agent.resident) ? agent.resident : null)
+
 function createPerson(agent) {
-  const seed = hash(agent.id)
-  const punk = createPunk(agent, seed)
+  const persona = personaOf(agent)
+  const own = persona ? residents.look(persona) : null
+  const seed = own?.seed ?? hash(agent.id)
+  const punk = createPunk(agent, seed, own?.look)
   const element = tag(agent.parent ? 'agent sub' : 'agent', '')
   const bubble = tag('bubble', '')
   const name = tag('tag', '')
@@ -300,12 +332,12 @@ function createPerson(agent) {
   const origin = tag('origin-slot', '')
   name.append(origin, title, role)
   element.append(bubble, name)
-  name.addEventListener('click', () => select(agent.id))
+  name.addEventListener('click', () => choose(agent.id))
   const label = new CSS2DObject(element)
   label.center.set(0.5, 1)
   punk.group.add(label)
   scene.add(punk.group)
-  return { ...punk, steam: { smoking: false, wisp: 0 }, chair: -1, agent, label, bubble, title, role, origin, machine: null, element, seed, room: null, slot: 0, seat: null, pose: 'stand', outside: false, path: [], sit: 0, walking: false, side: 0 }
+  return { ...punk, persona, steam: { smoking: false, wisp: 0 }, chair: -1, agent, label, bubble, title, role, origin, machine: null, element, seed, room: null, slot: 0, seat: null, pose: 'stand', outside: false, path: [], sit: 0, walking: false, side: 0 }
 }
 
 function showOrigin(person, machine) {
@@ -375,6 +407,9 @@ function renderPanel() {
   const agent = agents.find(item => item.id === selected) ?? null
   if (!agent) selected = null
   document.getElementById('panel').hidden = !agent
+  document.getElementById('office-remove').hidden = Boolean(agent?.resident)
+  const actions = document.getElementById('panel-actions')
+  if (actions) actions.hidden = offDuty(agent)
   if (agent) {
     document.getElementById('name').textContent = agent.name
     const parent = agents.find(item => item.id === agent.parent)
@@ -418,22 +453,29 @@ function log(name, text, machine, id) {
   while (lines.children.length > 60) lines.lastChild.remove()
 }
 
+function dismiss(id) {
+  const person = people.get(id)
+  person.smoking = false
+  person.steam.smoking = false
+  person.group.removeFromParent()
+  person.element.remove()
+  everyone.delete(person)
+  people.delete(id)
+}
+
 function update(next) {
   agents = next
   track(agents)
   const alive = new Set(agents.map(agent => agent.id))
-  for (const [id, person] of people) {
+  for (const id of people.keys()) {
     if (alive.has(id)) continue
-    person.smoking = false
-    person.steam.smoking = false
-    person.group.removeFromParent()
-    person.element.remove()
-    everyone.delete(person)
-    people.delete(id)
+    dismiss(id)
     last.delete(id)
   }
+  residents.onDuty(new Set(agents.map(agent => agent.resident).filter(Boolean)))
   const counts = {}
   for (const agent of agents) {
+    if (people.has(agent.id) && people.get(agent.id).persona !== personaOf(agent)) dismiss(agent.id)
     if (!people.has(agent.id)) {
       const created = createPerson(agent)
       people.set(agent.id, created)

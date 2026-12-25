@@ -73,11 +73,11 @@ function joint(hand) {
   return { group, tip, ember }
 }
 
-export function createWanderer({ entry, scene, yard, people, everyone, band, brain, emotes, info, compact }) {
+export function createWanderer({ entry, scene, yard, people, everyone, band, brain, emotes, info, compact, onPick }) {
   const look = { ...LOOK }
   for (const key of Object.keys(look)) if (entry[key]) look[key] = entry[key]
   const id = 'wanderer'
-  const punk = createPunk({ id, name: entry.name, parent: null }, SEED, {
+  const options = {
     skin: SKIN[look.skin],
     hairStyle: look.hairStyle,
     hairColor: parseInt(look.hairColor.slice(1), 16),
@@ -86,7 +86,8 @@ export function createWanderer({ entry, scene, yard, people, everyone, band, bra
     tee: entry.tee,
     beard: entry.beard,
     trim: entry.accent ? parseInt(entry.accent.slice(1), 16) : 0x8fd46a,
-  })
+  }
+  const punk = createPunk({ id, name: entry.name, parent: null }, SEED, options)
   const element = Object.assign(document.createElement('div'), { className: 'resident' })
   const tag = Object.assign(document.createElement('span'), { className: 'resident-tag wanderer', textContent: entry.name })
   element.append(tag)
@@ -156,7 +157,7 @@ export function createWanderer({ entry, scene, yard, people, everyone, band, bra
     stop(between(4, 7), `trocando uma ideia com ${name}`, other.group.position)
     cooldown = between(12, 24)
     emotes.say(person, pick(LINES[kind].say))
-    setTimeout(() => emotes.say(other, pick(LINES[kind].reply)), 1100)
+    setTimeout(() => other.group.visible && emotes.say(other, pick(LINES[kind].reply)), 1100)
   }
 
   function mingle() {
@@ -279,7 +280,7 @@ export function createWanderer({ entry, scene, yard, people, everyone, band, bra
   const spot = new THREE.Vector3()
 
   function open() {
-    info.show(() => ({
+    info.show(() => person.off ? null : ({
       title: entry.name,
       about: entry.about,
       rows: [['Ocupação', 'Nenhuma, e tá ótimo'], ['Companhia', brain.pets.find(pet => pet.owner === person)?.name], ['Agora', person.doing]],
@@ -289,10 +290,30 @@ export function createWanderer({ entry, scene, yard, people, everyone, band, bra
       at: () => spot.copy(person.group.position).setY(person.group.position.y + 1.7),
     })
   }
-  tag.addEventListener('click', open)
+  tag.addEventListener('click', () => onPick(entry.name))
+
+  function leave() {
+    smoke.mesh.visible = false
+  }
+
+  function back() {
+    Object.assign(person, { path: [], walking: false, doing: 'acordando' })
+    punk.group.position.set(grid.cellX(start), floorHeight(grid.cellX(start), grid.cellZ(start)), grid.cellZ(start))
+    hang = 2
+    gesture = 'sway'
+    cooldown = 3
+    friend = null
+    smoke.mesh.visible = true
+    if (!person.outside) return
+    person.outside = false
+    scene.add(punk.group, smoke.mesh)
+    takeOutside(person, false)
+  }
 
   return {
+    figure: { seed: SEED, look: options, person, label, open, leave, back },
     update(delta, time) {
+      if (person.off) return
       cooldown -= delta
       social -= delta
       if (person.path.length) move(delta)
@@ -325,8 +346,8 @@ export function createWanderer({ entry, scene, yard, people, everyone, band, bra
       label.position.y = labelHeight(person.agent, 0)
     },
     hit(raycaster) {
-      const exact = raycaster.intersectObject(person.body, true)[0]
-      return exact ? { depth: exact.distance, distance: 0, open } : null
+      const exact = !person.off && raycaster.intersectObject(person.body, true)[0]
+      return exact ? { depth: exact.distance, distance: 0, open: () => onPick(entry.name) } : null
     },
   }
 }

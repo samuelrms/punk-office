@@ -27,6 +27,12 @@ This is a volunteer project, so there is no guaranteed response time. Please all
 - Every agent uses your quota or incurs charges like any other session. Up to 4 run at once per machine, with no time limit.
 - Launching and messaging are **on** by default with `npm start` (`ALLOW_RUN=0` turns them off) and **off** by default for `collector.js` (`ALLOW_RUN=1` turns them on). `ALLOW_RUN=0` does not hide conversations.
 
+## Residents on duty
+
+A task sent to a resident is a launched agent: everything above applies, and whoever can launch agents can also read, add, edit and delete the residents' notes.
+
+The notes are sent to later sessions of that resident on **any machine**. An agent writes them, so content it read in one repository can steer a note that follows the resident elsewhere (stored prompt injection). Notes are presented as notes and not as instructions, which is not a guarantee. Review and delete them in the resident's panel. Agents are told not to record secrets, keys or passwords, but nothing enforces it.
+
 ## Threat model
 
 ### What the server defends against
@@ -67,6 +73,7 @@ Narrow who can reach the hub with the access rules of your VPN or firewall, and 
 - When someone opens a chat, the machine sends up to the last 50 messages of text of that conversation through the hub to the browser. Tool calls and results are left out, but the text itself may quote files or secrets. The hub does not save it.
 - **Voice calls** use the browser's speech recognition. In Chrome, microphone audio is sent to Google for transcription; other browsers may use their vendor's cloud. Spoken replies use the browser's speech synthesis, which in some voices is also a remote service.
 - The values shown in the office can be sensitive, so check screenshots and recordings before sharing them.
+- Residents' notes and conversations are stored in `memory.json` and `posts.json` in `DATA_DIR`, with mode `0600`.
 - Names and roles you assign are stored in `overrides.json` in `DATA_DIR` (the project folder by default, which git ignores).
 - The ids of sessions started by the office are stored in `~/.agent-office/sessions.json` on the machine that ran them.
 - Answers and stop controls of launched agents live in memory. A normal shutdown of the server or collector signals its agents to stop; if it is killed by force, they keep running.

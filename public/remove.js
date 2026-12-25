@@ -13,25 +13,30 @@ document.body.append(dialog)
 
 let pending = null
 
-export function askRemove(question, body) {
-  pending = body
+export function askConfirm(question, label, action) {
+  pending = action
   text.textContent = question
+  confirm.textContent = label
   problem.textContent = ''
   confirm.disabled = false
   dialog.showModal()
   cancel.focus()
 }
 
+export const askRemove = (question, body) => askConfirm(question, 'Remover', async () => {
+  const { ids } = await request('/api/remove', body)
+  dispatchEvent(new CustomEvent('office:removed', { detail: ids }))
+})
+
 cancel.addEventListener('click', () => dialog.close())
 confirm.addEventListener('click', async () => {
-  const body = pending
+  const action = pending
   confirm.disabled = true
   try {
-    const { ids } = await request('/api/remove', body)
-    dispatchEvent(new CustomEvent('office:removed', { detail: ids }))
-    if (pending === body) dialog.close()
+    await action()
+    if (pending === action) dialog.close()
   } catch (error) {
-    if (pending !== body) return
+    if (pending !== action) return
     problem.textContent = error.message
     confirm.disabled = false
   }

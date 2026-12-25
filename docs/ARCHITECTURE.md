@@ -48,6 +48,7 @@ flowchart TD
 | `lib/removed.js`, `lib/models.js` | Removed agents and the model allowlist |
 | `lib/images.js` | Finds the images of a conversation and checks a file before it is served |
 | `lib/http.js`, `lib/overrides.js` | Request checks and the store of names, roles and model choices |
+| `lib/duty.js`, `lib/memory.js`, `lib/posts.js` | Tasks sent to residents, their notes and the conversation kept for each resident, machine and folder |
 | `lib/auth.js` | The access key, the login page, the session cookie and the attempt limit |
 | `lib/join.js`, `lib/join.sh` | Serve `/entrar`, the script that installs a collector on another machine |
 | `public/` | The page: 3D scene, movement between rooms, panels, filters, chat, voice call and phone layout |
@@ -68,7 +69,7 @@ Each activity maps to a room, and a session idle for 5 minutes steps out to the 
 
 The collector always initiates the connection, so machines need no open port. Every cycle it sends its machine name, agents, run states, replies and, when runs are allowed, the folders under `AGENTS_ROOT`. The response carries pending commands. A second request, `/api/collect/wait`, stays open until there is a command, and `/api/collect/push` delivers replies and partial text as they happen. The page follows a conversation through `/api/stream`.
 
-The hub keeps everything in memory except names, roles, model choices and removed agents. A machine silent for 15 seconds is removed and its running agents are marked as failed. A run not picked up within 30 seconds fails, and a chat request without a reply in 15 seconds returns an error. After a hub restart, runs still held by a collector show up again. If the same session id comes from two machines, the most recently updated one wins.
+The hub keeps everything in memory except names, roles, model choices, removed agents and the notes and conversations of residents. A machine silent for 15 seconds is removed and its running agents are marked as failed. A run not picked up within 30 seconds fails, and a chat request without a reply in 15 seconds returns an error. After a hub restart, runs still held by a collector show up again. If the same session id comes from two machines, the most recently updated one wins.
 
 ## Access key and joining
 
@@ -89,6 +90,16 @@ The chat history is read from the transcript on demand and is not stored by the 
 Voice recognition and synthesis happen in the browser; the hub only receives the recognised text.
 
 See [SECURITY.md](../SECURITY.md) for what a launched agent is able to do, and the [README](../README.md#configuration) for configuration.
+
+## Residents on duty
+
+The people named in `residents.json` can be given tasks. The hub keeps one conversation per resident, machine and folder in `DATA_DIR/posts.json`: the first task launches a session, later ones resume it, and a new one is launched if its transcript is gone. A second task for a conversation that is still running is refused.
+
+Each resident has a list of notes in `DATA_DIR/memory.json`, shared across machines. A session receives them when it opens, and again when they changed since its last message. The agent adds a note by closing its answer with a `<memoria>` block, which the hub stores when the run ends and hides from the chat. Notes are limited to 1,000 characters each and 8,000 per resident; the oldest notes written by the agent go first, and notes written by hand are never dropped automatically.
+
+A working resident appears once, under their own name. After a task ends or fails they wait at the reception until that chat is opened. A running conversation whose run the hub no longer knows for 60 seconds, on a connected machine, is marked as failed; so is one whose machine has been absent for 10 minutes. A short disconnection does not end it.
+
+The routes are `/api/duty` (`GET` for conversations and notes, `POST` to send a task), `/api/duty/reset` and `/api/duty/memory`, protected like `/api/chat`.
 
 ## Known limits
 

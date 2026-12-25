@@ -51,7 +51,7 @@ style.textContent = Object.entries(ROLES).map(([role, { color, icon }]) => `
 `).join('')
 document.head.append(style)
 
-export function createGuests({ entries, scene, yard, puffs, people, everyone, band, brain, emotes, info, compact }) {
+export function createGuests({ entries, scene, yard, puffs, people, everyone, band, brain, emotes, info, compact, onPick }) {
   const grid = brain.grids.small
   const route = new Float32Array(128)
   const spot = new THREE.Vector3()
@@ -62,7 +62,7 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
     for (const key of Object.keys(look)) if (entry[key]) look[key] = entry[key]
     const id = `guest:${index}`
     const seed = 6151 + index * 1201
-    const punk = createPunk({ id, name: entry.name, parent: null }, seed, {
+    const options = {
       skin: SKIN[look.skin],
       hairStyle: look.hairStyle,
       hairColor: parseInt(look.hairColor.slice(1), 16),
@@ -71,7 +71,8 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
       beard: entry.beard,
       glasses: entry.glasses,
       tee: entry.tee,
-    })
+    }
+    const punk = createPunk({ id, name: entry.name, parent: null }, seed, options)
     const element = Object.assign(document.createElement('div'), { className: 'resident' })
     const tag = Object.assign(document.createElement('span'), { className: `resident-tag ${entry.role}`, textContent: entry.name })
     element.append(tag)
@@ -101,13 +102,13 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
     scene.add(punk.group)
     everyone.add(person)
 
-    const guest = { entry, role, person, label, tag, hang: between(1, 4), cooldown: between(4, 10), friend: null, then: null, area: null, fight: null, cheer: 0 }
-    tag.addEventListener('click', () => open(guest))
+    const guest = { entry, role, person, label, tag, seed, options, home: cell, hang: between(1, 4), cooldown: between(4, 10), friend: null, then: null, area: null, fight: null, cheer: 0 }
+    tag.addEventListener('click', () => onPick(entry.name))
     return guest
   }
 
   function open({ entry, role, person }) {
-    info.show(() => ({
+    info.show(() => person.off ? null : ({
       title: entry.name,
       about: entry.about,
       rows: [['Papel', role.title], ['Agora', person.doing]],
@@ -132,6 +133,7 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
 
   function greet(guest, other) {
     const { person, role } = guest
+    if (!other.group.visible) return
     person.path = []
     person.walking = false
     guest.hang = between(4, 7)
@@ -139,7 +141,7 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
     guest.friend = other.group.position
     person.doing = role.done(other.agent.name)
     emotes.say(person, pick(role.say))
-    setTimeout(() => emotes.say(other, pick(role.reply)), 1100)
+    setTimeout(() => other.group.visible && emotes.say(other, pick(role.reply)), 1100)
   }
 
   const targets = () => [...people.values(), ...band].filter(other => other.group.visible)
@@ -215,10 +217,28 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
 
   const guests = entries.map(create)
 
+  function leave(guest) {
+    Object.assign(guest, { then: null, friend: null, fight: null, cheer: 0 })
+    guest.person.path = []
+  }
+
+  function back(guest) {
+    const { person } = guest
+    Object.assign(person, { pose: 'stand', walking: false, doing: 'chegando' })
+    person.group.position.set(grid.cellX(guest.home), floorHeight(grid.cellX(guest.home), grid.cellZ(guest.home)), grid.cellZ(guest.home))
+    Object.assign(guest, { hang: between(1, 4), cooldown: between(4, 10) })
+    if (!person.outside) return
+    person.outside = false
+    scene.add(person.group)
+    takeOutside(person, false)
+  }
+
   return {
+    figures: guests.map(guest => ({ seed: guest.seed, look: guest.options, person: guest.person, label: guest.label, open: () => open(guest), leave: () => leave(guest), back: () => back(guest) })),
     update(delta, time) {
       for (const guest of guests) {
         const { person, label } = guest
+        if (person.off) continue
         guest.cooldown -= delta
         guest.cheer -= delta
         brawl(guest)
@@ -252,9 +272,9 @@ export function createGuests({ entries, scene, yard, puffs, people, everyone, ba
     },
     hit(raycaster) {
       let best = null
-      for (const guest of guests) {
+      for (const guest of guests.filter(item => !item.person.off)) {
         const exact = raycaster.intersectObject(guest.person.body, true)[0]
-        if (exact && (!best || exact.distance < best.depth)) best = { depth: exact.distance, distance: 0, open: () => open(guest) }
+        if (exact && (!best || exact.distance < best.depth)) best = { depth: exact.distance, distance: 0, open: () => onPick(guest.entry.name) }
       }
       return best
     },

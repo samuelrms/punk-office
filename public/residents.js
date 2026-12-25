@@ -120,8 +120,11 @@ function drumKit(scene) {
   scene.add(kit)
 }
 
-export function createResidents({ scene, yard, puffs, people, everyone, brain, emotes, info, steam }) {
+export function createResidents({ scene, yard, puffs, people, everyone, brain, emotes, info, steam, onPick, loaded }) {
   const residents = []
+  const figures = new Map()
+  let onShift = new Set()
+  const here = person => !person.off
   const couples = []
   let away = null
   let calm = between(20, 40)
@@ -178,7 +181,8 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     const look = { ...LOOKS[index % LOOKS.length] }
     for (const key of Object.keys(look)) if (entry[key]) look[key] = entry[key]
     const id = `resident:${index}`
-    const punk = createPunk({ id, name: entry.name, parent: null }, 7 + index * 977, {
+    const seed = 7 + index * 977
+    const options = {
       skin: SKIN[look.skin],
       hairStyle: look.hairStyle,
       hairColor: parseInt(look.hairColor.slice(1), 16),
@@ -187,7 +191,8 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
       tee: entry.tee,
       beard: entry.beard,
       trim: parseInt((entry.accent ?? LOOKS[index % LOOKS.length].hairColor).slice(1), 16),
-    })
+    }
+    const punk = createPunk({ id, name: entry.name, parent: null }, seed, options)
     const element = Object.assign(document.createElement('div'), { className: 'resident' })
     const tag = Object.assign(document.createElement('span'), { className: 'resident-tag', textContent: entry.name })
     element.append(tag)
@@ -208,7 +213,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
       room: 'stage',
       slot: index,
       seat: spot,
-      seed: 7 + index * 977,
+      seed,
       pose: spot.pose,
       outside: false,
       path: [],
@@ -225,17 +230,18 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     compact(person)
     punk.group.position.set(spot.x, floorHeight(spot.x, spot.z), spot.z)
     punk.body.rotation.y = spot.face
-    element.firstChild.addEventListener('click', () => open(person))
+    element.firstChild.addEventListener('click', () => onPick(entry.name))
     scene.add(punk.group)
     everyone.add(person)
     residents.push(person)
+    figures.set(entry.name, { seed, look: options, person, label, open: () => open(person), leave: () => leave(person), back: () => back(person) })
     return person
   }
 
   const spot = new THREE.Vector3()
 
   function open(person) {
-    info.show(() => ({
+    info.show(() => person.off ? null : ({
       title: person.agent.name,
       about: person.about,
       rows: [['Instrumento', INSTRUMENTS[person.instrument]], ['Par', person.partnerName], ['Agora', person.doing]],
@@ -246,16 +252,68 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     })
   }
 
+  function leave(person) {
+    person.errand = false
+    if (scolding?.person === person) scolding = null
+    if (!away) return
+    away.together = away.together.filter(member => member !== person)
+    if (away.together.length) return
+    away = null
+    calm = between(35, 80)
+  }
+
+  function back(person) {
+    const spot = SPOTS[person.instrument]
+    Object.assign(person, { seat: spot, room: 'stage', pose: spot.pose, sit: spot.pose === 'sit' ? 1 : 0, path: [], arrive: null, walking: false, wave: 0, cooldown: between(5, 15), doing: spot.verb })
+    person.group.position.set(spot.x, floorHeight(spot.x, spot.z), spot.z)
+    person.body.rotation.y = spot.face
+    if (!person.outside) return
+    person.outside = false
+    scene.add(person.group)
+    takeOutside(person, false)
+  }
+
+  function onDuty(names) {
+    onShift = names
+    for (const [name, figure] of figures) {
+      const { person, label } = figure
+      const off = onShift.has(name)
+      if (off === Boolean(person.off)) continue
+      person.off = off
+      person.group.visible = label.visible = !off
+      if (off) {
+        Object.assign(person, { partner: null, playing: false, smoking: false })
+        everyone.delete(person)
+        emotes.clear(who => who === person)
+        figure.leave()
+      } else {
+        figure.back()
+        everyone.add(person)
+      }
+    }
+  }
+
   function load(data) {
-    if (data.wanderer && !drifter) drifter = createWanderer({ entry: data.wanderer, scene, yard, people, everyone, band: residents, brain, emotes, info, compact })
-    if (data.guests && !guests) guests = createGuests({ entries: data.guests, scene, yard, puffs, people, everyone, band: residents, brain, emotes, info, compact })
+    if (data.wanderer && !drifter) {
+      drifter = createWanderer({ entry: data.wanderer, scene, yard, people, everyone, band: residents, brain, emotes, info, compact, onPick })
+      figures.set(data.wanderer.name, drifter.figure)
+    }
+    if (data.guests && !guests) {
+      guests = createGuests({ entries: data.guests, scene, yard, puffs, people, everyone, band: residents, brain, emotes, info, compact, onPick })
+      for (const figure of guests.figures) figures.set(figure.person.agent.name, figure)
+    }
     for (const pet of brain.pets) {
       const own = data.pets?.[pet.key]
       if (own?.name) pet.name = own.name
       if (own?.about) pet.about = own.about
     }
-    if (residents.length || !data.residents?.length) return
-    data.residents.forEach(create)
+    if (!residents.length && data.residents?.length) assemble(data.residents)
+    onDuty(onShift)
+    loaded()
+  }
+
+  function assemble(entries) {
+    entries.forEach(create)
     const matched = new Set()
     for (const person of residents) {
       if (matched.has(person)) continue
@@ -279,10 +337,11 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     .then(data => data && load(data), () => {})
 
   function outing() {
-    const members = pick(couples.filter(group => group !== away?.members))
+    const members = pick(couples.filter(group => group !== away?.members && group.some(here)))
     if (!members) return
     const place = pick(Object.keys(PLACES))
-    const together = chance(0.85) ? members : [pick(members)]
+    const present = members.filter(here)
+    const together = chance(0.85) ? present : [pick(present)]
     let near = null
     for (const person of together) {
       const seat = visit(person, place, near)
@@ -327,7 +386,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
   const bumped = person => [...people.values()].some(agent => agent.group.visible && Math.hypot(agent.seat.x - person.seat.x, agent.seat.z - person.seat.z) < 0.5)
 
   function mingle() {
-    for (const person of residents) {
+    for (const person of residents.filter(here)) {
       const place = PLACES[person.room]
       if (place && !busy(person) && bumped(person)) visit(person, person.room, person.seat)
       if (person.cooldown > 0) continue
@@ -357,7 +416,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
     }
     const fight = brain.scuffle()
     if (!fight || scolding) return
-    const near = residents.find(person => !busy(person) && Math.hypot(person.group.position.x - fight.a.x, person.group.position.z - fight.a.z) < 9)
+    const near = residents.find(person => here(person) && !busy(person) && Math.hypot(person.group.position.x - fight.a.x, person.group.position.z - fight.a.z) < 9)
     if (!near) return
     scolding = { person: near, fight, left: 1.2 }
     near.wave = 1.6
@@ -476,6 +535,16 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
 
   return {
     load,
+    onDuty,
+    look: name => figures.get(name) ?? null,
+    card(name) {
+      const figure = figures.get(name)
+      if (figure && here(figure.person)) figure.open()
+    },
+    subject(name) {
+      const person = figures.get(name)?.person
+      return person ? { kind: 'creature', name, at: () => (here(person) ? spot.copy(person.group.position).setY(person.group.position.y + 1.5) : null) } : null
+    },
     update(delta, time) {
       drifter?.update(delta, time)
       guests?.update(delta, time)
@@ -493,7 +562,7 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
         }
         if (away.left <= 0 && !away.together.some(person => person.errand)) comeBack()
       }
-      for (const person of residents) {
+      for (const person of residents.filter(here)) {
         person.cooldown -= delta
         person.wave -= delta
         move(person, delta)
@@ -519,9 +588,9 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
       }
       if (heart <= 0) {
         heart = between(9, 20)
-        const person = pick(residents)
-        const mate = person.mate
-        if (mate && !busy(person) && person.group.position.distanceTo(mate.group.position) < 3.5) emotes.say(person, '♥')
+        const person = pick(residents.filter(here))
+        const mate = person?.mate
+        if (mate && here(mate) && !busy(person) && person.group.position.distanceTo(mate.group.position) < 3.5) emotes.say(person, '♥')
       }
       const next = residents.filter(person => person.playing).map(person => person.instrument).sort().join()
       if (next === chord) return
@@ -532,9 +601,9 @@ export function createResidents({ scene, yard, puffs, people, everyone, brain, e
       let best = drifter?.hit(raycaster) ?? null
       const guest = guests?.hit(raycaster)
       if (guest && (!best || guest.depth < best.depth)) best = guest
-      for (const person of residents) {
+      for (const person of residents.filter(here)) {
         const exact = raycaster.intersectObject(person.body, true)[0]
-        if (exact && (!best || exact.distance < best.depth)) best = { depth: exact.distance, distance: 0, open: () => open(person) }
+        if (exact && (!best || exact.distance < best.depth)) best = { depth: exact.distance, distance: 0, open: () => onPick(person.agent.name) }
       }
       return best
     },
